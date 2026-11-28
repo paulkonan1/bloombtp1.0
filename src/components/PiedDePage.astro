@@ -12,7 +12,7 @@ const annee = new Date().getFullYear();
 <footer class="pied sombre">
   <div class="conteneur haut">
     <div class="rappel pile">
-      <p class="marque">{site.nom}</p>
+      <p class="marque"><img src="/marque/logo-480.png" alt={`${site.nom}. ${site.slogan}`} width="460" height="480" loading="lazy" decoding="async" /></p>
       <p class="t-xl">Un projet à construire ? <strong>Parlons-en.</strong></p>
       <p><a class="btn btn--clair" href="/contact/projet">Décrire mon projet</a></p>
       <address class="t-sm attenue">
@@ -73,11 +73,13 @@ const annee = new Date().getFullYear();
   }
   .marque {
     display: inline-block;
-    padding: var(--space-2) var(--space-4);
-    border: 2px solid currentColor;
-    font-size: var(--text-md);
-    font-weight: 700;
-    letter-spacing: var(--tracking-label);
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+  }
+  .marque img {
+    width: auto;
+    height: 10rem;
   }
   .rappel > * + * {
     margin-top: var(--space-5);

@@ -2,7 +2,7 @@
 
 Tokens : `tokens.json` (source), `tokens.css` (généré par `npm run tokens`). Pas de Tailwind : les composants lisent les variables CSS `--color-*`, `--space-*`, `--text-*`. Aucune valeur brute dans un composant.
 
-Ce qui est repris de l'original : le système (fond clair, grandes surfaces sombres, un seul accent, angles droits, capitales espacées pour les libellés, très grands titres). Ce qui ne l'est pas : son orange, son logo en pastille, ses photos, ses textes. L'accent vert est un substitut en attendant replica-brand. Icônes : Lucide (licence ISC), tracées en SVG en ligne.
+Ce qui est repris de l'original : le système (fond clair, grandes surfaces sombres, un seul accent, angles droits, capitales espacées pour les libellés, très grands titres). Ce qui ne l'est pas : son orange, son logo en pastille, ses photos, ses textes. Les couleurs viennent du logo de BLOOM BTP (bleu marine, bleu ciel, bleu nuit, gris). Le logo est posé sur fond blanc dans l'en-tête et le pied de page, car son bleu marine ne se lit pas sur les surfaces sombres. Icônes : Lucide (licence ISC), tracées en SVG en ligne.
 
 Mesures relevées sur les captures : largeur utile 1256 px, marges 88 px (16 px en mobile), en-tête 104 px, grille de cartes en 2 colonnes avec 16 px d'écart, espacements sur base 4.
 

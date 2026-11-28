@@ -3,6 +3,7 @@ import type { Site } from './types';
 // Coordonnées, chiffres et zones : valeurs d'exemple à remplacer par celles de BLOOM BTP.
 export const site: Site = {
   nom: 'BLOOM BTP',
+  slogan: 'Votre priorité de construire, notre satisfaction',
   contenuExemple: true,
   promesse: ['des logements', 'des lieux de travail', 'des routes', 'des ouvrages qui durent'],
   description:

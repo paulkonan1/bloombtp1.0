@@ -8,7 +8,7 @@ Non vérifié : lecteur d'écran réel, navigateurs autres que Chromium, visionn
 
 | ID | date | état | manque | plus dur que prévu |
 | --- | --- | --- | --- | --- |
-| Gabarit | 2026-11-28 | fait | photo dans le méga-menu ; logo définitif | garder un ordre de tabulation correct avec le logo centré et les panneaux du menu |
+| Gabarit | 2026-11-28 | fait | photo dans le méga-menu | garder un ordre de tabulation correct avec le logo centré et les panneaux du menu |
 | S01 Accueil | 2026-11-28 | partiel | photo ou vidéo de fond | |
 | S02 Réalisations | 2026-11-28 | fait | filtre par région | |
 | S03 Fiche réalisation | 2026-11-28 | fait | vraies photos à fournir | |

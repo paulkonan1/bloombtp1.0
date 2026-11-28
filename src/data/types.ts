@@ -104,6 +104,7 @@ export interface Zone {
 
 export interface Site {
   nom: string;
+  slogan: string;
   /** Vrai tant que les textes, chiffres et projets sont des exemples à remplacer. */
   contenuExemple: boolean;
   promesse: string[];

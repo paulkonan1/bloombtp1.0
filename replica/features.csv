@@ -1,5 +1,5 @@
 feature,area,priority,original,clone,notes
-En-tête avec navigation principale et logo centré,gabarit,must,yes,yes,logo en texte en attendant replica-brand
+En-tête avec navigation principale et logo centré,gabarit,must,yes,yes,logo et couleurs fournis par l'entreprise
 Méga-menu des activités avec liste et photo,gabarit,must,yes,partial,liste avec résumés ; pas de photo dans le panneau
 Menu mobile en burger,gabarit,must,yes,yes,
 Pied de page avec plan du site et liens légaux,gabarit,must,yes,yes,
