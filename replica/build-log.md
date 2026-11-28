@@ -11,7 +11,7 @@ Non vérifié : lecteur d'écran réel, navigateurs autres que Chromium, visionn
 | Gabarit | 2026-11-28 | fait | photo dans le méga-menu ; logo définitif | garder un ordre de tabulation correct avec le logo centré et les panneaux du menu |
 | S01 Accueil | 2026-11-28 | partiel | photo ou vidéo de fond | |
 | S02 Réalisations | 2026-11-28 | fait | filtre par région | |
-| S03 Fiche réalisation | 2026-11-28 | partiel | galerie jamais essayée avec de vraies photos | |
+| S03 Fiche réalisation | 2026-11-28 | fait | vraies photos à fournir | |
 | S04 Activité | 2026-11-28 | fait | | |
 | S05 Produit | 2026-11-28 | fait | | |
 | S06 Contact projet | 2026-11-28 | partiel | essai contre de vrais comptes Supabase et Resend (voir `backend.md`) | |
@@ -24,6 +24,7 @@ Non vérifié : lecteur d'écran réel, navigateurs autres que Chromium, visionn
 | S13 Engagements | 2026-11-28 | fait | | |
 | S14 Légal et plan du site | 2026-11-28 | partiel | mentions à compléter par l'entreprise | |
 | S15 Page introuvable | 2026-11-28 | fait | | |
+| Administration des photos (`/admin`) | 2026-11-28 | partiel | accès en ligne avec mot de passe ; aujourd'hui limitée à l'ordinateur local | réduire et nettoyer les images à l'envoi (rotation, données GPS) |
 
 ## Écarts par rapport au plan
 

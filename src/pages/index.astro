@@ -5,12 +5,13 @@ import Carrousel from '../components/Carrousel.astro';
 import CarteActualite from '../components/CarteActualite.astro';
 import CarteSombre from '../components/CarteSombre.astro';
 import Chiffres from '../components/Chiffres.astro';
-import { cheminProduit, getActualites, getProduits, getSite } from '../data';
+import { cheminProduit, getActualites, getPhoto, getProduits, getSite } from '../data';
 import Base from '../layouts/Base.astro';
 
 const site = await getSite();
 const vedettes = await getProduits({ vedette: true });
 const actualites = (await getActualites()).slice(0, 3);
+const fond = getPhoto('accueil:fond');
 
 const differences = [
   {
@@ -34,6 +35,7 @@ const phrase = 'Notre façon de travailler';
 
 <Base titre={site.nom}>
   <section class="accueil sombre">
+    {fond && <img class="accueil__fond" src={fond.src} alt="" loading="eager" decoding="async" />}
     <div class="conteneur accueil__corps">
       <h1 class="accueil__titre">
         <span class="invisible">Nous construisons {site.promesse.join(', ')}.</span>
@@ -79,7 +81,7 @@ const phrase = 'Notre façon de travailler';
       <h2 class="invisible" id="titre-differences">{phrase}</h2>
       {
         differences.map((d, i) => (
-          <BlocTexte titre={d.titre} texte={d.texte} avecPhoto inverse={i % 2 === 1} niveau="h3">
+          <BlocTexte titre={d.titre} texte={d.texte} photo={getPhoto(`accueil:difference-${i + 1}`)} avecPhoto inverse={i % 2 === 1} niveau="h3">
             <p><a class="lien-fleche" href={d.lien.href}>{d.lien.nom}</a></p>
           </BlocTexte>
         ))
@@ -145,7 +147,20 @@ const phrase = 'Notre façon de travailler';
     padding-top: var(--layout-header-sm);
     background: linear-gradient(135deg, var(--color-ink) 55%, var(--color-accent));
   }
+  .accueil {
+    position: relative;
+    overflow: hidden;
+  }
+  .accueil__fond {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.45;
+  }
   .accueil__corps {
+    position: relative;
     display: grid;
     gap: var(--space-5);
     align-content: center;

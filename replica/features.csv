@@ -13,7 +13,7 @@ Page produit avec onglets d'expertises,activités,must,yes,yes,
 Liste des réalisations en grille avec compteur,réalisations,must,yes,yes,
 Filtre des réalisations par famille de produits,réalisations,must,yes,yes,appliqué à chaque case cochée et gardé dans l'adresse
 Fiche réalisation avec faits clés et chiffres clés,réalisations,must,yes,yes,
-Galerie photo sur la fiche réalisation,réalisations,must,yes,partial,état vide vérifié ; visionneuse écrite mais jamais essayée avec de vraies photos
+Galerie photo sur la fiche réalisation,réalisations,must,yes,yes,visionneuse vérifiée avec des images de test ; aucune vraie photo pour l'instant
 Formulaire de demande de projet avec validation et consentement,contact,must,yes,partial,enregistrement et emails écrits et testés contre de faux services ; en attente des comptes Supabase et Resend pour un essai réel
 Pages légales (mentions et confidentialité),légal,must,yes,partial,gabarit en place ; mentions à compléter par l'entreprise
 Réalisations liées en bas de fiche et de page produit,réalisations,should,yes,yes,
@@ -40,3 +40,4 @@ Recherche d'offres vers le portail carrières,emploi,could,yes,skip,portail exte
 Catalogue de 268 réalisations,réalisations,could,yes,skip,données de l'original ; BLOOM BTP publie ses propres projets
 Photographies et vidéos de l'original,contenu,could,yes,skip,protégées ; vraies photos de BLOOM BTP à la place
 Liaison des formulaires à un outil de gestion des prospects,contact,could,yes,skip,outil interne de l'original ; envoi par email à la place
+Page d'administration pour poser les photos du site,administration,must,no,partial,ajout hors original ; fonctionne sur l'ordinateur du propriétaire (npm run dev) ; pas d'accès en ligne
