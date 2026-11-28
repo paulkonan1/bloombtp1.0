@@ -1,0 +1,123 @@
+---
+import Bandeau from '../../components/Bandeau.astro';
+import CarteActualite from '../../components/CarteActualite.astro';
+import { getActualites } from '../../data';
+import Base from '../../layouts/Base.astro';
+
+const toutes = await getActualites();
+const une = toutes.find((a) => a.aLaUne) ?? toutes[0];
+const autres = toutes.filter((a) => a !== une);
+const categories = [
+  { valeur: '', nom: 'Tout' },
+  { valeur: 'actualite', nom: 'Actualités' },
+  { valeur: 'communique', nom: 'Communiqués' },
+];
+---
+
+<Base titre="Actualités" description="Chantiers en cours, livraisons et vie de l’entreprise.">
+  <Bandeau titre="Actualités" />
+
+  {
+    !une ? (
+      <section class="section">
+        <div class="conteneur">
+          <p class="vide t-md">Aucune actualité pour le moment. Revenez bientôt.</p>
+        </div>
+      </section>
+    ) : (
+      <>
+        <section class="section" aria-labelledby="titre-une">
+          <div class="conteneur">
+            <h2 class="label une" id="titre-une">À la une</h2>
+            <CarteActualite actualite={une} niveau="h3" grande />
+          </div>
+        </section>
+
+        {autres.length > 0 && (
+          <section class="section surface" aria-labelledby="titre-toutes" data-actus>
+            <div class="conteneur">
+              <div class="tete">
+                <h2 class="t-2xl" id="titre-toutes">Toutes les publications</h2>
+                <div class="choix" role="group" aria-label="Filtrer par catégorie">
+                  {categories.map((c, i) => (
+                    <button class="puce label" type="button" data-categorie={c.valeur} aria-pressed={i === 0 ? 'true' : 'false'}>
+                      {c.nom}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p class="invisible" role="status" aria-live="polite" data-compte />
+              <ul class="grille grille--3" data-cartes>
+                {autres.map((a) => (
+                  <li data-categorie={a.categorie}>
+                    <CarteActualite actualite={a} niveau="h3" />
+                  </li>
+                ))}
+              </ul>
+              <p class="vide" hidden data-vide>Aucune publication dans cette catégorie pour le moment.</p>
+            </div>
+          </section>
+        )}
+      </>
+    )
+  }
+</Base>
+
+<script>
+  const racine = document.querySelector<HTMLElement>('[data-actus]');
+  if (racine) {
+    const puces = [...racine.querySelectorAll<HTMLButtonElement>('[data-categorie][aria-pressed]')];
+    const cartes = [...racine.querySelectorAll<HTMLElement>('[data-cartes] > li')];
+    const vide = racine.querySelector<HTMLElement>('[data-vide]')!;
+    const compte = racine.querySelector<HTMLElement>('[data-compte]')!;
+    puces.forEach((p) =>
+      p.addEventListener('click', () => {
+        const voulue = p.dataset.categorie ?? '';
+        puces.forEach((x) => x.setAttribute('aria-pressed', String(x === p)));
+        let k = 0;
+        cartes.forEach((li) => {
+          const visible = !voulue || li.dataset.categorie === voulue;
+          li.hidden = !visible;
+          if (visible) k++;
+        });
+        vide.hidden = k > 0;
+        compte.textContent = k === 1 ? '1 publication affichée' : `${k} publications affichées`;
+      }),
+    );
+  }
+</script>
+
+<style>
+  .une {
+    margin-bottom: var(--space-5);
+    color: var(--color-accent);
+  }
+  .tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-5);
+    margin-bottom: var(--space-6);
+  }
+  .choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .puce {
+    min-height: calc(var(--space-6) + var(--space-2));
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+  }
+  .puce[aria-pressed='true'] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  [data-actus] :global(.photo--vide) {
+    background: var(--color-bg);
+  }
+</style>

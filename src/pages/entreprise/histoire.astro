@@ -1,0 +1,89 @@
+---
+import Bandeau from '../../components/Bandeau.astro';
+import BandeauContact from '../../components/BandeauContact.astro';
+import { getJalons } from '../../data';
+import Base from '../../layouts/Base.astro';
+
+const jalons = await getJalons();
+const periodes = [...new Set(jalons.map((j) => j.periode))].map((nom) => ({
+  nom,
+  jalons: jalons.filter((j) => j.periode === nom),
+}));
+---
+
+<Base titre="Notre histoire" description="Les étapes qui ont construit l’entreprise.">
+  <Bandeau titre="Notre histoire" surtitre="Entreprise" />
+
+  <section class="section">
+    <div class="conteneur">
+      {
+        periodes.length === 0 ? (
+          <p class="vide t-md">Notre histoire sera racontée ici prochainement.</p>
+        ) : (
+          <ol class="frise">
+            {periodes.map((p) => (
+              <li class="periode">
+                <h2 class="t-2xl">{p.nom}</h2>
+                <ol class="jalons">
+                  {p.jalons.map((j) => (
+                    <li class="jalon">
+                      <p class="annee">{j.annee}</p>
+                      <div class="pile">
+                        <h3 class="t-lg">{j.titre}</h3>
+                        <p class="attenue">{j.texte}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+    </div>
+  </section>
+
+  <BandeauContact />
+</Base>
+
+<style>
+  .frise {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .jalons {
+    margin-top: var(--space-6);
+    border-left: 2px solid var(--color-border);
+  }
+  .jalon {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+    padding: 0 0 var(--space-6) var(--space-5);
+  }
+  .jalon::before {
+    position: absolute;
+    top: var(--space-3);
+    left: calc(-1 * var(--space-2) - 1px);
+    width: var(--space-4);
+    height: var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+  .annee {
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+  .pile > * + * {
+    margin-top: var(--space-2);
+  }
+  @media (min-width: 768px) {
+    .jalon {
+      grid-template-columns: 8rem minmax(0, var(--layout-text));
+      gap: var(--space-6);
+    }
+  }
+</style>

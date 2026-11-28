@@ -1,0 +1,216 @@
+---
+import Bandeau from '../../components/Bandeau.astro';
+import BandeauContact from '../../components/BandeauContact.astro';
+import CarteRealisation from '../../components/CarteRealisation.astro';
+import { getActivites, getProduits, getRealisations } from '../../data';
+import Base from '../../layouts/Base.astro';
+
+const realisations = await getRealisations();
+const activites = await getActivites();
+const produits = await getProduits();
+const groupes = activites
+  .map((a) => ({
+    activite: a,
+    produits: produits.filter((p) => p.activite === a.slug && realisations.some((r) => r.produit === p.slug)),
+  }))
+  .filter((g) => g.produits.length);
+const n = realisations.length;
+const compte = (k: number) => (k === 0 ? 'Aucune réalisation' : k === 1 ? '1 réalisation' : `${k} réalisations`);
+---
+
+<Base titre="Nos réalisations" description="Les chantiers livrés par nos équipes, classés par type d’ouvrage.">
+  <Bandeau titre="Nos réalisations" />
+
+  <section class="section">
+    <div class="conteneur" data-liste>
+      {
+        n === 0 ? (
+          <div class="vide">
+            <p class="t-md">Nos premiers chantiers seront publiés ici très bientôt.</p>
+            <p><a class="btn" href="/contact/projet">Nous parler de votre projet</a></p>
+          </div>
+        ) : (
+          <>
+            <div class="outils">
+              <button class="bascule t-md" type="button" aria-expanded="false" aria-controls="filtres" data-bascule>
+                <span>Filtrer <span data-actifs /></span>
+                <span class="chevron" aria-hidden="true" />
+              </button>
+              <p class="t-md" role="status" aria-live="polite" data-compte>{compte(n)}</p>
+            </div>
+
+            <form class="filtres surface" id="filtres" hidden data-filtres>
+              {groupes.map((g) => (
+                <fieldset>
+                  <legend class="label">{g.activite.nom}</legend>
+                  {g.produits.map((p) => (
+                    <label class="case">
+                      <input type="checkbox" name="produit" value={p.slug} />
+                      <span>{p.nom}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+              <div class="filtres__actions">
+                <button class="btn btn--contour btn--sm" type="reset">Tout effacer</button>
+              </div>
+            </form>
+
+            <ul class="grille grille--2" data-cartes>
+              {realisations.map((r) => (
+                <li data-produit={r.produit}>
+                  <CarteRealisation realisation={r} />
+                </li>
+              ))}
+            </ul>
+
+            <div class="vide" hidden data-vide>
+              <p class="t-md">Aucun chantier ne correspond à ces filtres.</p>
+              <p><button class="btn" type="button" data-effacer>Effacer les filtres</button></p>
+            </div>
+          </>
+        )
+      }
+    </div>
+  </section>
+
+  <BandeauContact />
+</Base>
+
+<script>
+  const racine = document.querySelector<HTMLElement>('[data-liste]');
+  const form = racine?.querySelector<HTMLFormElement>('[data-filtres]');
+  if (racine && form) {
+    const bascule = racine.querySelector<HTMLButtonElement>('[data-bascule]')!;
+    const compte = racine.querySelector<HTMLElement>('[data-compte]')!;
+    const actifs = racine.querySelector<HTMLElement>('[data-actifs]')!;
+    const vide = racine.querySelector<HTMLElement>('[data-vide]')!;
+    const cartes = [...racine.querySelectorAll<HTMLElement>('[data-cartes] > li')];
+    const cases = [...form.querySelectorAll<HTMLInputElement>('input[name="produit"]')];
+
+    const appliquer = (ecrire = true) => {
+      const choix = cases.filter((c) => c.checked).map((c) => c.value);
+      let k = 0;
+      cartes.forEach((li) => {
+        const visible = !choix.length || choix.includes(li.dataset.produit ?? '');
+        li.hidden = !visible;
+        if (visible) k++;
+      });
+      compte.textContent = k === 0 ? 'Aucune réalisation' : k === 1 ? '1 réalisation' : `${k} réalisations`;
+      actifs.textContent = choix.length ? `(${choix.length})` : '';
+      vide.hidden = k > 0;
+      if (ecrire) {
+        const url = new URL(location.href);
+        url.searchParams.delete('produit');
+        choix.forEach((c) => url.searchParams.append('produit', c));
+        history.replaceState(null, '', url);
+      }
+    };
+
+    bascule.addEventListener('click', () => {
+      const ouvrir = bascule.getAttribute('aria-expanded') !== 'true';
+      bascule.setAttribute('aria-expanded', String(ouvrir));
+      form.hidden = !ouvrir;
+    });
+    form.addEventListener('change', () => appliquer());
+    form.addEventListener('reset', () => setTimeout(() => appliquer()));
+    racine.querySelector('[data-effacer]')?.addEventListener('click', () => {
+      form.reset();
+      bascule.focus();
+    });
+
+    // Un lien partagé avec ?produit=... rouvre la même sélection.
+    const voulus = new URLSearchParams(location.search).getAll('produit');
+    if (voulus.length) {
+      cases.forEach((c) => (c.checked = voulus.includes(c.value)));
+      bascule.setAttribute('aria-expanded', 'true');
+      form.hidden = false;
+      appliquer(false);
+    }
+  }
+</script>
+
+<style>
+  .outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+  .bascule {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+    width: min(100%, 26rem);
+    min-height: var(--space-8);
+    padding: 0 var(--space-5);
+    border: 0;
+    background: var(--color-surface);
+    font-weight: 500;
+    text-align: left;
+  }
+  .chevron {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-right: 2px solid var(--color-accent);
+    border-bottom: 2px solid var(--color-accent);
+    transform: rotate(45deg);
+    transition: transform var(--motion-fast) var(--motion-ease);
+  }
+  .bascule[aria-expanded='true'] .chevron {
+    transform: rotate(-135deg);
+  }
+  .filtres {
+    display: grid;
+    gap: var(--space-6);
+    margin-bottom: var(--space-4);
+    padding: var(--space-5);
+  }
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: var(--space-3);
+    padding: 0;
+    color: var(--color-text-muted);
+  }
+  .case {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--space-7);
+    border-bottom: 1px solid var(--color-border);
+    cursor: pointer;
+  }
+  .case input {
+    width: var(--space-5);
+    height: var(--space-5);
+    margin: 0;
+    accent-color: var(--color-accent);
+  }
+  .filtres__actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: end;
+  }
+  @media (min-width: 768px) {
+    .filtres {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: var(--space-6);
+    }
+    .filtres__actions {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1100px) {
+    .filtres {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

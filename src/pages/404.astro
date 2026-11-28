@@ -1,0 +1,30 @@
+---
+import Bandeau from '../components/Bandeau.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base titre="Page introuvable" description="Cette page n’existe pas ou a été déplacée.">
+  <Bandeau titre="Page introuvable" surtitre="Erreur 404" />
+
+  <section class="section">
+    <div class="conteneur prose pile">
+      <h2 class="t-2xl">Cette adresse <strong>ne mène nulle part</strong></h2>
+      <p class="t-md attenue">La page a peut-être été déplacée, ou le lien contient une erreur.</p>
+      <p class="actions">
+        <a class="btn" href="/">Revenir à l’accueil</a>
+        <a class="btn btn--contour" href="/realisations">Voir nos réalisations</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pile > * + * {
+    margin-top: var(--space-5);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+</style>

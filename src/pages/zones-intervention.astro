@@ -1,0 +1,60 @@
+---
+import Bandeau from '../components/Bandeau.astro';
+import BandeauContact from '../components/BandeauContact.astro';
+import Chiffres from '../components/Chiffres.astro';
+import { getSite } from '../data';
+import Base from '../layouts/Base.astro';
+
+const site = await getSite();
+---
+
+<Base titre="Zones d’intervention" description="Les secteurs où nos équipes se déplacent.">
+  <Bandeau titre="Zones d’intervention" surtitre="Entreprise" />
+
+  <section class="section">
+    <div class="conteneur">
+      <div class="prose pile intro">
+        <h2 class="t-2xl">Près de nos chantiers, <strong>près de vous</strong></h2>
+        <p class="t-md attenue">
+          Nous choisissons nos chantiers pour pouvoir y être chaque jour. Voici jusqu’où nos équipes se déplacent.
+        </p>
+      </div>
+      {
+        site.zones.length ? (
+          <ul class="grille grille--2">
+            {site.zones.map((z) => (
+              <li class="carte zone">
+                <h3 class="t-lg">{z.nom}</h3>
+                <p class="attenue">{z.texte}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="vide">Nos zones d’intervention seront précisées ici prochainement.</p>
+        )
+      }
+      <p class="note attenue">Votre terrain est en limite de zone ? Écrivez-nous : nous étudions chaque demande.</p>
+    </div>
+  </section>
+
+  <section class="section--serree">
+    <div class="conteneur">
+      <h2 class="invisible">Repères</h2>
+      <Chiffres items={site.chiffres} />
+    </div>
+  </section>
+
+  <BandeauContact />
+</Base>
+
+<style>
+  .intro {
+    margin-bottom: var(--space-7);
+  }
+  .zone {
+    border-top: var(--space-1) solid var(--color-accent);
+  }
+  .note {
+    margin-top: var(--space-6);
+  }
+</style>

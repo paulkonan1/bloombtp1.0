@@ -1,0 +1,90 @@
+---
+import Bandeau from '../../components/Bandeau.astro';
+import CarteActualite from '../../components/CarteActualite.astro';
+import Faits from '../../components/Faits.astro';
+import Photo from '../../components/Photo.astro';
+import { getActualites, type Actualite } from '../../data';
+import Base from '../../layouts/Base.astro';
+import { dateLisible } from '../../lib/texte';
+
+export async function getStaticPaths() {
+  return (await getActualites()).map((a) => ({ params: { article: a.slug }, props: { actualite: a } }));
+}
+
+interface Props {
+  actualite: Actualite;
+}
+const { actualite: a } = Astro.props;
+const autres = (await getActualites()).filter((x) => x.slug !== a.slug).slice(0, 3);
+const faits = [
+  { libelle: 'Date', valeur: dateLisible(a.date) },
+  { libelle: 'Par', valeur: a.auteur },
+  { libelle: 'Catégorie', valeur: a.categorie === 'communique' ? 'Communiqué' : 'Actualité' },
+];
+---
+
+<Base titre={a.titre} description={a.chapo}>
+  <Bandeau titre={a.titre} surtitre={a.categorie === 'communique' ? 'Communiqué' : 'Actualité'} photo={a.photo}>
+    <nav class="fil t-sm" aria-label="Fil d’Ariane">
+      <a href="/actualites">← Toutes les actualités</a>
+    </nav>
+  </Bandeau>
+
+  <article class="section">
+    <div class="conteneur disposition">
+      <aside aria-label="Informations sur l’article">
+        <Faits items={faits} />
+      </aside>
+      <div class="corps prose">
+        <p class="t-lg">{a.chapo}</p>
+        {a.photo && <Photo photo={a.photo} ratio="16-9" />}
+        {a.corps.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </article>
+
+  {
+    autres.length > 0 && (
+      <section class="section surface" aria-labelledby="titre-autres">
+        <div class="conteneur">
+          <h2 class="t-2xl titre" id="titre-autres">À lire aussi</h2>
+          <ul class="grille grille--3">
+            {autres.map((x) => <li><CarteActualite actualite={x} /></li>)}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .disposition {
+    display: grid;
+    gap: var(--space-7);
+  }
+  .corps > :global(* + *) {
+    margin-top: var(--space-5);
+  }
+  .titre {
+    margin-bottom: var(--space-6);
+  }
+  .fil {
+    margin-top: var(--space-5);
+  }
+  .fil a {
+    color: var(--color-on-ink-muted);
+    text-decoration: none;
+  }
+  .fil a:hover {
+    color: var(--color-on-ink);
+    text-decoration: underline;
+  }
+  .surface :global(.photo--vide) {
+    background: var(--color-bg);
+  }
+  @media (min-width: 1100px) {
+    .disposition {
+      grid-template-columns: 1fr 3fr;
+    }
+  }
+</style>

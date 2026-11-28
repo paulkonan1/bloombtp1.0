@@ -1,0 +1,20 @@
+---
+import type { PageEditoriale } from '../data';
+import Base from '../layouts/Base.astro';
+import Bandeau from './Bandeau.astro';
+import BandeauContact from './BandeauContact.astro';
+import Blocs from './Blocs.astro';
+
+interface Props {
+  page: PageEditoriale;
+}
+const { page } = Astro.props;
+const legal = page.rubrique === 'legal';
+const surtitre = page.rubrique === 'engagement' ? 'Engagement' : page.rubrique === 'entreprise' ? 'Entreprise' : undefined;
+---
+
+<Base titre={page.titre} description={page.resume}>
+  <Bandeau titre={page.titre} surtitre={surtitre} />
+  <Blocs blocs={page.blocs} illustre={!legal} />
+  {!legal && <BandeauContact variante={page.rubrique === 'engagement' ? 'question' : 'projet'} />}
+</Base>

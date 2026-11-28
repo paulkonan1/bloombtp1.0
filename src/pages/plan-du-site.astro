@@ -1,0 +1,77 @@
+---
+import Bandeau from '../components/Bandeau.astro';
+import { cheminActivite, cheminPage, cheminProduit, getActivites, getPages, getProduits } from '../data';
+import Base from '../layouts/Base.astro';
+
+const activites = await getActivites();
+const produits = await getProduits();
+const entreprise = await getPages('entreprise');
+const engagements = await getPages('engagement');
+const legal = await getPages('legal');
+---
+
+<Base titre="Plan du site" description="Toutes les pages du site.">
+  <Bandeau titre="Plan du site" />
+
+  <section class="section">
+    <div class="conteneur grille grille--3 plan">
+      <div>
+        <h2 class="t-lg">Activités</h2>
+        <ul>
+          {
+            activites.map((a) => (
+              <li>
+                <a href={cheminActivite(a)}>{a.nom}</a>
+                <ul>
+                  {produits.filter((p) => p.activite === a.slug).map((p) => <li><a href={cheminProduit(p)}>{p.nom}</a></li>)}
+                </ul>
+              </li>
+            ))
+          }
+          <li><a href="/realisations">Réalisations</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="t-lg">Entreprise</h2>
+        <ul>
+          {entreprise.map((p) => <li><a href={cheminPage(p)}>{p.titre}</a></li>)}
+          <li><a href="/entreprise/histoire">Notre histoire</a></li>
+          <li><a href="/zones-intervention">Zones d’intervention</a></li>
+          {engagements.map((p) => <li><a href={cheminPage(p)}>{p.titre}</a></li>)}
+          <li><a href="/actualites">Actualités</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="t-lg">Contact et informations</h2>
+        <ul>
+          <li><a href="/">Accueil</a></li>
+          <li><a href="/contact/projet">Confier un projet</a></li>
+          <li><a href="/contact/question">Poser une question</a></li>
+          {legal.map((p) => <li><a href={cheminPage(p)}>{p.titre}</a></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .plan {
+    gap: var(--space-7);
+  }
+  h2 {
+    margin-bottom: var(--space-4);
+  }
+  ul {
+    display: grid;
+    gap: var(--space-2);
+  }
+  ul ul {
+    margin: var(--space-2) 0 var(--space-3) var(--space-5);
+  }
+  a {
+    text-underline-offset: var(--space-1);
+  }
+  a:hover {
+    color: var(--color-accent);
+  }
+</style>
