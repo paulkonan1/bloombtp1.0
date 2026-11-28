@@ -55,7 +55,7 @@ export const pages: PageEditoriale[] = [
         type: 'texte',
         titre: 'Une entreprise de construction **à taille humaine**',
         texte: [
-          'BLOOM BTP réunit des équipes de bâtiment, de travaux publics et de rénovation sous une même direction de travaux.',
+          'BLOOM BTP réunit des équipes de bâtiment, de travaux publics et de rénovation sous une même direction de travaux. L’entreprise aménage aussi des lotissements et vend des terrains à bâtir.',
           'Nos clients sont des particuliers, des entreprises, des promoteurs et des collectivités.',
         ],
       },
@@ -66,11 +66,12 @@ export const pages: PageEditoriale[] = [
       ] },
       {
         type: 'onglets',
-        titre: 'Trois métiers, **une seule équipe**',
+        titre: 'Quatre métiers, **une seule équipe**',
         items: [
           { titre: 'Bâtiment', accroche: 'Construire des lieux de vie et de travail', texte: 'Gros œuvre et coordination de tous les corps d’état, en neuf.' },
           { titre: 'Travaux publics', accroche: 'Préparer et desservir les terrains', texte: 'Terrassement, voirie et réseaux pour les aménageurs et les communes.' },
           { titre: 'Rénovation', accroche: 'Faire durer l’existant', texte: 'Réhabilitation, extension et surélévation, souvent en site occupé.' },
+          { titre: 'Lotissements et terrains', accroche: 'Préparer et vendre des terrains à bâtir', texte: 'Aménagement de lotissements et vente de lots bornés et desservis.' },
         ],
       },
       {
