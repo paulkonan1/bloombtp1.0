@@ -1,0 +1,249 @@
+---
+import BandeauContact from '../components/BandeauContact.astro';
+import BlocTexte from '../components/BlocTexte.astro';
+import Carrousel from '../components/Carrousel.astro';
+import CarteActualite from '../components/CarteActualite.astro';
+import CarteSombre from '../components/CarteSombre.astro';
+import Chiffres from '../components/Chiffres.astro';
+import { cheminProduit, getActualites, getProduits, getSite } from '../data';
+import Base from '../layouts/Base.astro';
+
+const site = await getSite();
+const vedettes = await getProduits({ vedette: true });
+const actualites = (await getActualites()).slice(0, 3);
+
+const differences = [
+  {
+    titre: 'Nos **propres équipes** sur vos chantiers',
+    texte: ['Le gros œuvre est réalisé par nos compagnons. Vous savez qui travaille chez vous, et qui en répond.'],
+    lien: { href: '/entreprise/en-bref', nom: 'Découvrir l’entreprise' },
+  },
+  {
+    titre: 'Un interlocuteur, **du devis à la réception**',
+    texte: ['Le conducteur de travaux qui chiffre votre projet est celui qui le livre. Aucune information ne se perd en route.'],
+    lien: { href: '/entreprise/nos-valeurs', nom: 'Lire nos valeurs' },
+  },
+  {
+    titre: 'Des chantiers **sûrs et propres**',
+    texte: ['Accès nettoyés, déchets triés, riverains prévenus : un chantier bien tenu avance plus vite.'],
+    lien: { href: '/engagements/securite-et-equipes', nom: 'Voir nos engagements' },
+  },
+];
+const phrase = 'Notre façon de travailler';
+---
+
+<Base titre={site.nom}>
+  <section class="accueil sombre">
+    <div class="conteneur accueil__corps">
+      <h1 class="accueil__titre">
+        <span class="invisible">Nous construisons {site.promesse.join(', ')}.</span>
+        <span aria-hidden="true">
+          <span class="ligne-1">Nous construisons</span>
+          <span class="mots" data-mots>
+            {site.promesse.map((m, i) => <span class="mot" data-actif={i === 0 ? '' : undefined}>{m}</span>)}
+          </span>
+        </span>
+      </h1>
+      <p class="t-md accueil__texte">{site.description}</p>
+      <p class="accueil__actions">
+        <a class="btn btn--clair" href="/contact/projet">Décrire mon projet</a>
+        <a class="lien-fleche" href="/realisations">Voir nos réalisations</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="conteneur">
+      <div class="prose centre pile">
+        <h2 class="t-2xl"><strong>Bâtir</strong>, terrasser, <strong>rénover</strong></h2>
+        <p class="t-md attenue">
+          Trois métiers réunis dans une même entreprise, pour que votre projet n’ait qu’un seul responsable.
+        </p>
+        <p><a class="lien-fleche" href="/entreprise/en-bref">Mieux nous connaître</a></p>
+      </div>
+    </div>
+  </section>
+
+  <Carrousel titre="Ce que nous **construisons**" libelle="Nos principaux types d’ouvrages" id="ouvrages">
+    {vedettes.map((p) => <CarteSombre href={cheminProduit(p)} titre={p.nom} texte={p.resume} photo={p.photo} />)}
+  </Carrousel>
+
+  <div class="defile" aria-hidden="true">
+    <div class="defile__piste">
+      {Array.from({ length: 8 }, () => <span class="defile__mot">{phrase}</span>)}
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="titre-differences">
+    <div class="conteneur differences">
+      <h2 class="invisible" id="titre-differences">{phrase}</h2>
+      {
+        differences.map((d, i) => (
+          <BlocTexte titre={d.titre} texte={d.texte} avecPhoto inverse={i % 2 === 1} niveau="h3">
+            <p><a class="lien-fleche" href={d.lien.href}>{d.lien.nom}</a></p>
+          </BlocTexte>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section--serree">
+    <div class="conteneur">
+      <h2 class="invisible">Repères</h2>
+      <Chiffres items={site.chiffres} />
+    </div>
+  </section>
+
+  <BandeauContact />
+
+  <section class="section" aria-labelledby="titre-actus">
+    <div class="conteneur">
+      <div class="actus__tete">
+        <h2 class="t-2xl" id="titre-actus">Nos actualités</h2>
+        <a class="btn btn--contour" href="/actualites">Toutes les actualités</a>
+      </div>
+      {
+        actualites.length ? (
+          <ul class="grille grille--3">
+            {actualites.map((a) => <li><CarteActualite actualite={a} /></li>)}
+          </ul>
+        ) : (
+          <p class="vide">Aucune actualité pour le moment.</p>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section surface">
+    <div class="conteneur">
+      <div class="prose pile">
+        <h2 class="t-2xl">Envie de <strong>construire avec nous</strong> ?</h2>
+        <p class="attenue">Compagnons, chefs d’équipe, conducteurs de travaux, apprentis : dites-nous qui vous êtes.</p>
+        <p><a class="btn" href="/contact/question">Proposer ma candidature</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Mots tournants du titre. Figé si l'utilisateur a demandé moins d'animations.
+  const zone = document.querySelector<HTMLElement>('[data-mots]');
+  if (zone && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const mots = [...zone.children] as HTMLElement[];
+    let i = 0;
+    setInterval(() => {
+      mots[i].removeAttribute('data-actif');
+      i = (i + 1) % mots.length;
+      mots[i].setAttribute('data-actif', '');
+    }, 2600);
+  }
+</script>
+
+<style>
+  .accueil {
+    margin-top: calc(-1 * var(--layout-header-sm));
+    padding-top: var(--layout-header-sm);
+    background: linear-gradient(135deg, var(--color-ink) 55%, var(--color-accent));
+  }
+  .accueil__corps {
+    display: grid;
+    gap: var(--space-5);
+    align-content: center;
+    min-height: 70svh;
+    padding-block: var(--space-8);
+  }
+  .accueil__titre {
+    font-size: var(--text-2xl);
+    line-height: var(--leading-2xl);
+    font-weight: 300;
+    letter-spacing: var(--tracking-tight);
+    text-transform: uppercase;
+  }
+  .ligne-1,
+  .mots {
+    display: block;
+  }
+  .mots {
+    display: grid;
+    color: var(--color-accent-bright);
+    font-weight: var(--weight-display);
+  }
+  .mot {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(0.4em);
+    transition:
+      opacity var(--motion-slow) var(--motion-ease),
+      transform var(--motion-slow) var(--motion-ease);
+  }
+  .mot[data-actif] {
+    opacity: 1;
+    transform: none;
+  }
+  .accueil__texte {
+    max-width: var(--layout-text);
+    color: var(--color-on-ink-muted);
+  }
+  .accueil__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .pile > * + * {
+    margin-top: var(--space-5);
+  }
+  .defile {
+    overflow: hidden;
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .defile__piste {
+    display: flex;
+    width: max-content;
+    animation: defile 40s linear infinite;
+  }
+  .defile__mot {
+    padding-inline: var(--space-6);
+    color: var(--color-accent);
+    font-size: var(--text-xl);
+    white-space: nowrap;
+  }
+  .defile__mot::before {
+    content: '•';
+    margin-right: var(--space-7);
+  }
+  @keyframes defile {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .differences {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .actus__tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  @media (min-width: 1100px) {
+    .accueil {
+      margin-top: calc(-1 * var(--layout-header));
+      padding-top: var(--layout-header);
+    }
+    .accueil__corps {
+      min-height: 80svh;
+    }
+    .accueil__titre {
+      font-size: var(--text-display);
+      line-height: var(--leading-display);
+    }
+    .differences {
+      gap: var(--space-10);
+    }
+  }
+</style>

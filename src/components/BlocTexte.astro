@@ -1,0 +1,46 @@
+---
+import type { Photo as TPhoto } from '../data';
+import { fort } from '../lib/texte';
+import Photo from './Photo.astro';
+
+interface Props {
+  titre: string;
+  texte: string[];
+  photo?: TPhoto;
+  /** Affiche un emplacement photo même sans photo. */
+  avecPhoto?: boolean;
+  inverse?: boolean;
+  niveau?: 'h2' | 'h3';
+}
+const { titre, texte, photo, avecPhoto = false, inverse = false, niveau: T = 'h2' } = Astro.props;
+const image = Boolean(photo) || avecPhoto;
+---
+
+<div class:list={['bloc', { 'bloc--image': image, 'bloc--inverse': inverse }]}>
+  <div class="pile prose">
+    <T class="t-xl" set:html={fort(titre)} />
+    {texte.map((p) => <p class="attenue">{p}</p>)}
+    <slot />
+  </div>
+  {image && <Photo photo={photo} ratio="4-3" />}
+</div>
+
+<style>
+  .bloc {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+  .pile > :global(* + *) {
+    margin-top: var(--space-5);
+  }
+  @media (min-width: 1100px) {
+    .bloc--image {
+      grid-template-columns: 5fr 6fr;
+      gap: var(--space-9);
+    }
+    .bloc--inverse > :first-child {
+      order: 2;
+    }
+  }
+</style>

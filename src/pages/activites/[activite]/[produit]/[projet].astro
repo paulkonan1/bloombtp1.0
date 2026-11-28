@@ -1,0 +1,106 @@
+---
+import Bandeau from '../../../../components/Bandeau.astro';
+import BandeauContact from '../../../../components/BandeauContact.astro';
+import BlocTexte from '../../../../components/BlocTexte.astro';
+import Carrousel from '../../../../components/Carrousel.astro';
+import CarteSombre from '../../../../components/CarteSombre.astro';
+import Chiffres from '../../../../components/Chiffres.astro';
+import Faits from '../../../../components/Faits.astro';
+import Galerie from '../../../../components/Galerie.astro';
+import { cheminProduit, cheminRealisation, getProduit, getRealisations, type Realisation } from '../../../../data';
+import Base from '../../../../layouts/Base.astro';
+import { dateLisible } from '../../../../lib/texte';
+
+export async function getStaticPaths() {
+  const toutes = await getRealisations();
+  return Promise.all(
+    toutes.map(async (r) => {
+      const p = await getProduit(r.produit);
+      return { params: { activite: p!.activite, produit: p!.slug, projet: r.slug }, props: { realisation: r } };
+    }),
+  );
+}
+
+interface Props {
+  realisation: Realisation;
+}
+const { realisation: r } = Astro.props;
+const produit = (await getProduit(r.produit))!;
+const liees = (await getRealisations({ activite: produit.activite, sauf: r.slug })).slice(0, 6);
+
+const faits = [
+  { libelle: 'Lieu', valeur: `${r.ville}, ${r.region}` },
+  { libelle: 'Client', valeur: r.maitreOuvrage },
+  { libelle: 'Architecte', valeur: r.maitreOeuvre },
+  { libelle: 'Livraison', valeur: dateLisible(r.livraison) },
+];
+---
+
+<Base titre={r.nom} description={r.resume}>
+  <Bandeau titre={r.nom} surtitre={produit.nom} photo={r.couverture}>
+    <nav class="fil t-sm" aria-label="Fil d’Ariane">
+      <a href={cheminProduit(produit)}>← {produit.nom}</a>
+    </nav>
+  </Bandeau>
+
+  <section class="section--serree">
+    <div class="conteneur">
+      <h2 class="invisible">Fiche du chantier</h2>
+      <Faits items={faits} />
+    </div>
+  </section>
+
+  {
+    r.sections.map((s, i) => (
+      <>
+        <section class="section">
+          <div class="conteneur">
+            <BlocTexte titre={s.titre} texte={s.texte} photo={s.photo ?? (i === 0 ? r.couverture : undefined)} avecPhoto inverse={i % 2 === 1} />
+          </div>
+        </section>
+        {i === 0 && r.chiffres.length > 0 && (
+          <section class="section--serree">
+            <div class="conteneur">
+              <h2 class="invisible">Le chantier en chiffres</h2>
+              <Chiffres items={r.chiffres} />
+            </div>
+          </section>
+        )}
+      </>
+    ))
+  }
+
+  <section class="section" aria-labelledby="titre-galerie">
+    <div class="conteneur">
+      <h2 class="t-2xl titre" id="titre-galerie">Galerie</h2>
+      <Galerie photos={r.galerie} />
+    </div>
+  </section>
+
+  {
+    liees.length > 0 && (
+      <Carrousel titre="D’autres chantiers **du même métier**" libelle="Réalisations liées" id="liees">
+        {liees.map((l) => <CarteSombre href={cheminRealisation(l)} titre={l.nom} texte={l.resume} photo={l.couverture} />)}
+      </Carrousel>
+    )
+  }
+
+  <BandeauContact activite={produit.activite} />
+</Base>
+
+<style>
+  .titre {
+    margin-bottom: var(--space-6);
+  }
+  .fil {
+    margin-top: var(--space-5);
+  }
+  .fil a {
+    color: var(--color-on-ink-muted);
+    text-decoration: none;
+  }
+  .fil a:hover {
+    color: var(--color-on-ink);
+    text-decoration: underline;
+  }
+</style>

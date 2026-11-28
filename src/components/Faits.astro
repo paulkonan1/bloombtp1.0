@@ -1,0 +1,36 @@
+---
+interface Props {
+  items: { libelle: string; valeur: string }[];
+}
+const { items } = Astro.props;
+---
+
+<dl class="faits">
+  {
+    items.map((f) => (
+      <div>
+        <dt class="label">{f.libelle}</dt>
+        <dd class="t-sm cesure">{f.valeur}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .faits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  dt {
+    margin-bottom: var(--space-1);
+  }
+  dd {
+    color: var(--color-text-muted);
+  }
+  @media (min-width: 768px) {
+    .faits {
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    }
+  }
+</style>

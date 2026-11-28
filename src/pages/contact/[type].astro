@@ -1,0 +1,75 @@
+---
+import Bandeau from '../../components/Bandeau.astro';
+import Formulaire from '../../components/Formulaire.astro';
+import Base from '../../layouts/Base.astro';
+
+export function getStaticPaths() {
+  return [{ params: { type: 'projet' } }, { params: { type: 'question' } }];
+}
+
+const type = Astro.params.type === 'question' ? 'question' : 'projet';
+const projet = type === 'projet';
+---
+
+<Base
+  titre={projet ? 'Confier un projet' : 'Poser une question'}
+  description={projet ? 'Décrivez votre projet de construction, de travaux publics ou de rénovation.' : 'Une question qui ne concerne pas un projet de travaux ? Écrivez-nous.'}
+>
+  <Bandeau titre="Nous contacter" />
+
+  <section class="section">
+    <div class="conteneur disposition">
+      <div class="colonne">
+        <div class="pile intro">
+          <h2 class="t-2xl">
+            {projet ? <><strong>Votre projet</strong>, en quelques lignes</> : <><strong>Votre question</strong>, sans détour</>}
+          </h2>
+          <p class="t-md attenue">
+            {projet ? 'Dites-nous ce que vous voulez construire. Un conducteur de travaux vous rappelle pour en parler.' : 'Riverain d’un chantier, fournisseur, candidat ou journaliste : la bonne personne vous répondra.'}
+          </p>
+        </div>
+        <Formulaire type={type} />
+      </div>
+
+      <aside class="cote" aria-label="Autres demandes">
+        {
+          projet ? (
+            <a class="carte" href="/contact/question">
+              <h3 class="t-lg">Votre demande ne concerne pas un projet ?</h3>
+              <p class="attenue">Candidature, fourniture, voisinage d’un chantier : utilisez le formulaire de question.</p>
+              <span class="lien-fleche">Poser une question</span>
+            </a>
+          ) : (
+            <a class="carte" href="/contact/projet">
+              <h3 class="t-lg">Vous avez un projet de travaux ?</h3>
+              <p class="attenue">Le formulaire de projet nous donne ce qu’il faut pour vous rappeler utilement.</p>
+              <span class="lien-fleche">Décrire mon projet</span>
+            </a>
+          )
+        }
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .disposition {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .intro {
+    margin-bottom: var(--space-7);
+  }
+  .pile > * + * {
+    margin-top: var(--space-4);
+  }
+  .colonne {
+    max-width: 46rem;
+  }
+  @media (min-width: 1100px) {
+    .disposition {
+      grid-template-columns: 2fr 1fr;
+      align-items: start;
+    }
+  }
+</style>

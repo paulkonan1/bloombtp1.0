@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.playwright-mcp/
+.env
+.env.*
+# captures de référence de l'original : jamais publiées
+replica/screens/

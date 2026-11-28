@@ -1,0 +1,99 @@
+---
+import type { Photo } from '../data';
+
+interface Props {
+  photos: Photo[];
+}
+const { photos } = Astro.props;
+---
+
+<div data-galerie>
+  {
+    photos.length === 0 ? (
+      <p class="vide">Les photographies de ce chantier seront ajoutées prochainement.</p>
+    ) : (
+      <>
+        <ul class="vignettes">
+          {photos.map((p, i) => (
+            <li>
+              <button class="vignette" type="button" data-vignette data-src={p.src} data-alt={p.alt} aria-label={`Agrandir la photo ${i + 1} : ${p.alt}`}>
+                <img src={p.src} alt="" loading="lazy" decoding="async" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <dialog class="boite" aria-label="Photographies du chantier">
+          <div class="barre">
+            <p class="t-sm" data-compteur aria-live="polite" />
+            <button class="btn btn--clair btn--sm" type="button" data-fermer>Fermer</button>
+          </div>
+          <img class="grande" data-grande alt="" />
+          <div class="nav">
+            <button class="btn btn--clair btn--sm" type="button" data-prec>Précédente</button>
+            <button class="btn btn--clair btn--sm" type="button" data-suiv>Suivante</button>
+          </div>
+        </dialog>
+      </>
+    )
+  }
+</div>
+
+<style>
+  .vignettes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .vignette {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--color-surface);
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+  }
+  .vignette img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--motion-slow) var(--motion-ease);
+  }
+  .vignette:hover img {
+    transform: scale(1.04);
+  }
+  .boite {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--space-4);
+    border: 0;
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  .boite[open] {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-4);
+  }
+  .barre,
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .grande {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  @media (min-width: 768px) {
+    .vignettes {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

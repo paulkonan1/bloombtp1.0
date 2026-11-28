@@ -1,0 +1,57 @@
+---
+import { cheminRealisation, type Realisation } from '../data';
+import Photo from './Photo.astro';
+
+interface Props {
+  realisation: Realisation;
+  niveau?: 'h2' | 'h3';
+}
+const { realisation: r, niveau: T = 'h2' } = Astro.props;
+---
+
+<a class="realisation" href={cheminRealisation(r)}>
+  <Photo photo={r.couverture} ratio="4-3" />
+  <div class="cartouche">
+    <T class="t-lg nom">{r.nom}</T>
+    <p class="t-sm lieu">{r.ville} · {r.region}</p>
+  </div>
+</a>
+
+<style>
+  .realisation {
+    position: relative;
+    display: block;
+    height: 100%;
+    background: var(--color-surface);
+    text-decoration: none;
+  }
+  .realisation :global(.photo img) {
+    transition: transform var(--motion-slow) var(--motion-ease);
+  }
+  .realisation:hover :global(.photo img) {
+    transform: scale(1.04);
+  }
+  .cartouche {
+    position: relative;
+    max-width: min(100% - var(--space-4), 28rem);
+    margin-top: calc(-1 * var(--space-6));
+    margin-left: var(--space-4);
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-bg);
+  }
+  .nom {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .lieu {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+  }
+  .realisation:hover .nom {
+    color: var(--color-accent);
+  }
+</style>

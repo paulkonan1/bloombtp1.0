@@ -1,0 +1,66 @@
+---
+import type { Photo } from '../data';
+
+interface Props {
+  titre: string;
+  surtitre?: string;
+  photo?: Photo;
+}
+const { titre, surtitre, photo } = Astro.props;
+---
+
+<section class="bandeau sombre">
+  {photo && <img class="fond" src={photo.src} alt="" loading="eager" decoding="async" />}
+  <div class="conteneur corps">
+    {surtitre && <p class="t-lg surtitre">{surtitre}</p>}
+    <h1 class="titre cesure">{titre}</h1>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .bandeau {
+    position: relative;
+    margin-top: calc(-1 * var(--layout-header-sm));
+    padding-top: var(--layout-header-sm);
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--color-ink) 55%, var(--color-accent));
+  }
+  .fond {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.45;
+  }
+  .corps {
+    position: relative;
+    padding-block: var(--space-8);
+  }
+  .surtitre {
+    margin-bottom: var(--space-2);
+    color: var(--color-on-ink-muted);
+  }
+  .titre {
+    max-width: 22ch;
+    font-size: var(--text-2xl);
+    line-height: var(--leading-2xl);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    text-transform: uppercase;
+  }
+  @media (min-width: 1100px) {
+    .bandeau {
+      margin-top: calc(-1 * var(--layout-header));
+      padding-top: var(--layout-header);
+    }
+    .corps {
+      padding-block: var(--space-9) var(--space-10);
+    }
+    .titre {
+      font-size: var(--text-display);
+      line-height: var(--leading-display);
+    }
+  }
+</style>

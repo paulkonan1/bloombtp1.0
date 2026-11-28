@@ -1,0 +1,65 @@
+---
+import Bandeau from '../../../components/Bandeau.astro';
+import BandeauContact from '../../../components/BandeauContact.astro';
+import BlocTexte from '../../../components/BlocTexte.astro';
+import Carrousel from '../../../components/Carrousel.astro';
+import CarteRealisation from '../../../components/CarteRealisation.astro';
+import CarteSombre from '../../../components/CarteSombre.astro';
+import { cheminProduit, getActivites, getProduits, getRealisations, type Activite } from '../../../data';
+import Base from '../../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  return (await getActivites()).map((a) => ({ params: { activite: a.slug }, props: { activite: a } }));
+}
+
+interface Props {
+  activite: Activite;
+}
+const { activite: a } = Astro.props;
+const produits = await getProduits({ activite: a.slug });
+const realisations = (await getRealisations({ activite: a.slug })).slice(0, 4);
+---
+
+<Base titre={a.nom} description={a.resume}>
+  <Bandeau titre={a.nom} surtitre="Activité" photo={a.photo} />
+
+  <section class="section">
+    <div class="conteneur">
+      <BlocTexte titre={a.titre} texte={a.texte} photo={a.photo} avecPhoto />
+    </div>
+  </section>
+
+  {
+    produits.length > 0 && (
+      <Carrousel titre={`Nos ouvrages en **${a.nom.toLowerCase()}**`} libelle={`Ouvrages de l’activité ${a.nom}`} id="produits">
+        {produits.map((p) => <CarteSombre href={cheminProduit(p)} titre={p.nom} texte={p.resume} photo={p.photo} />)}
+      </Carrousel>
+    )
+  }
+
+  <section class="section" aria-labelledby="titre-realisations">
+    <div class="conteneur">
+      <h2 class="t-2xl titre" id="titre-realisations">Chantiers <strong>livrés</strong></h2>
+      {
+        realisations.length ? (
+          <ul class="grille grille--2">
+            {realisations.map((r) => <li><CarteRealisation realisation={r} niveau="h3" /></li>)}
+          </ul>
+        ) : (
+          <div class="vide">
+            <p>Nous n’avons pas encore publié de chantier pour cette activité.</p>
+            <p><a class="btn" href="/realisations">Voir toutes les réalisations</a></p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <BandeauContact activite={a.slug} />
+</Base>
+
+<style>
+  .titre {
+    margin-bottom: var(--space-6);
+  }
+</style>

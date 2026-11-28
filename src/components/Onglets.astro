@@ -1,0 +1,73 @@
+---
+import type { Etape } from '../data';
+import { fort } from '../lib/texte';
+
+interface Props {
+  id: string;
+  titre: string;
+  items: Etape[];
+  niveau?: 'h2' | 'h3';
+}
+const { id, titre, items, niveau: T = 'h2' } = Astro.props;
+---
+
+<div class="onglets" data-onglets>
+  <T class="t-2xl" id={`${id}-titre`} set:html={fort(titre)} />
+  <div class="liste" role="tablist" aria-labelledby={`${id}-titre`}>
+    {
+      items.map((e, i) => (
+        <button
+          class="onglet label"
+          type="button"
+          role="tab"
+          id={`${id}-o${i}`}
+          aria-controls={`${id}-p${i}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          {e.titre}
+        </button>
+      ))
+    }
+  </div>
+  {
+    items.map((e, i) => (
+      <div class="panneau pile" role="tabpanel" id={`${id}-p${i}`} aria-labelledby={`${id}-o${i}`} tabindex="0" hidden={i !== 0}>
+        <p class="t-xl">{e.accroche}</p>
+        <p class="attenue prose">{e.texte}</p>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .liste {
+    display: flex;
+    gap: var(--space-5);
+    margin-block: var(--space-6);
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .onglet {
+    flex: none;
+    min-height: var(--space-7);
+    padding: 0 var(--space-1);
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    box-shadow: inset 0 calc(-1 * var(--space-1)) 0 transparent;
+  }
+  .onglet:hover {
+    color: var(--color-text);
+  }
+  .onglet[aria-selected='true'] {
+    color: var(--color-text);
+    box-shadow: inset 0 calc(-1 * var(--space-1)) 0 var(--color-accent);
+  }
+  .onglet:focus-visible {
+    outline-offset: calc(-1 * var(--space-1));
+  }
+  .panneau {
+    min-height: 9rem;
+  }
+</style>

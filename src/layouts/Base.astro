@@ -1,0 +1,57 @@
+---
+import '@fontsource-variable/archivo';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import EnTete from '../components/EnTete.astro';
+import PiedDePage from '../components/PiedDePage.astro';
+import { getSite } from '../data';
+
+interface Props {
+  titre: string;
+  description?: string;
+}
+
+const site = await getSite();
+const { titre, description = site.description } = Astro.props;
+const titreComplet = titre === site.nom ? site.nom : `${titre} | ${site.nom}`;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titreComplet}</title>
+    <meta name="description" content={description} />
+    {site.contenuExemple && <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <a class="evitement" href="#contenu">Aller au contenu</a>
+    {
+      site.contenuExemple && (
+        <p class="maquette t-sm">Maquette : textes, chiffres et projets d’exemple, photographies à fournir.</p>
+      )
+    }
+    <EnTete />
+    <main id="contenu" tabindex="-1">
+      <slot />
+    </main>
+    <PiedDePage />
+    <script>
+      import '../scripts/site';
+    </script>
+  </body>
+</html>
+
+<style>
+  .maquette {
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    text-align: center;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

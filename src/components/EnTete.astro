@@ -1,0 +1,303 @@
+---
+import { cheminActivite, cheminPage, getActivites, getPages, getSite } from '../data';
+
+const site = await getSite();
+const activites = await getActivites();
+const engagements = await getPages('engagement');
+const entreprise = await getPages('entreprise');
+const ici = Astro.url.pathname.replace(/\/$/, '') || '/';
+const dans = (prefixe: string) => ici === prefixe || ici.startsWith(`${prefixe}/`);
+
+const menus = [
+  {
+    id: 'menu-activites',
+    nom: 'Activités',
+    actif: dans('/activites'),
+    liens: activites.map((a) => ({ href: cheminActivite(a), nom: a.nom, note: a.resume })),
+  },
+  {
+    id: 'menu-engagements',
+    nom: 'Engagements',
+    actif: dans('/engagements'),
+    liens: engagements.map((p) => ({ href: cheminPage(p), nom: p.titre, note: p.resume })),
+  },
+  {
+    id: 'menu-entreprise',
+    nom: 'Entreprise',
+    actif: dans('/entreprise') || dans('/zones-intervention'),
+    liens: [
+      ...entreprise.map((p) => ({ href: cheminPage(p), nom: p.titre, note: p.resume })),
+      { href: '/entreprise/histoire', nom: 'Notre histoire', note: 'Les étapes qui ont construit l’entreprise.' },
+      { href: '/zones-intervention', nom: 'Zones d’intervention', note: 'Là où nos équipes se déplacent.' },
+    ],
+  },
+];
+const [mActivites, mEngagements, mEntreprise] = menus;
+type Entree = { menu: (typeof menus)[number] } | { href: string; nom: string; actif: boolean };
+const colonnes: { cote: string; entrees: Entree[] }[] = [
+  {
+    cote: 'gauche',
+    entrees: [
+      { menu: mActivites },
+      { href: '/realisations', nom: 'Réalisations', actif: dans('/realisations') },
+      { menu: mEngagements },
+    ],
+  },
+  {
+    cote: 'droite',
+    entrees: [
+      { menu: mEntreprise },
+      { href: '/actualites', nom: 'Actualités', actif: dans('/actualites') },
+      { href: '/contact/projet', nom: 'Nous contacter', actif: dans('/contact') },
+    ],
+  },
+];
+---
+
+<header class="entete sombre" data-entete>
+  <div class="conteneur barre">
+    <a class="logo" href="/" aria-label={`${site.nom}, retour à l’accueil`}>
+      <span aria-hidden="true">{site.nom}</span>
+    </a>
+
+    <button class="burger label" type="button" aria-expanded="false" aria-controls="nav-principale" data-burger>
+      <span class="burger__traits" aria-hidden="true"></span>
+      <span data-burger-texte>Menu</span>
+    </button>
+
+    <nav id="nav-principale" class="nav" aria-label="Principale" data-nav>
+      {
+        colonnes.map((c) => (
+          <ul class={`liste liste--${c.cote}`}>
+            {c.entrees.map((e) =>
+              'menu' in e ? (
+                <li>
+                  <button class="entree label" type="button" aria-expanded="false" aria-controls={e.menu.id} data-menu data-actif={e.menu.actif ? '' : undefined}>
+                    {e.menu.nom}
+                  </button>
+                  <div class="panneau" id={e.menu.id} hidden data-panneau>
+                    <div class="conteneur panneau__fond">
+                      <p class="panneau__titre label">{e.menu.nom}</p>
+                      <ul class="panneau__liens">
+                        {e.menu.liens.map((l) => (
+                          <li>
+                            <a href={l.href} aria-current={ici === l.href ? 'page' : undefined}>
+                              <span class="t-lg">{l.nom}</span>
+                              <span class="t-sm panneau__note">{l.note}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </li>
+              ) : (
+                <li>
+                  <a class="entree label" href={e.href} aria-current={e.actif ? 'page' : undefined}>
+                    {e.nom}
+                  </a>
+                </li>
+              ),
+            )}
+          </ul>
+        ))
+      }
+    </nav>
+  </div>
+</header>
+
+<style>
+  .entete {
+    position: relative;
+    z-index: 20;
+    background: transparent;
+  }
+  .entete:has(.nav[data-ouvert]) {
+    background: var(--color-ink);
+  }
+  .barre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--layout-header-sm);
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid currentColor;
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .burger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--space-7);
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+  }
+  .burger__traits,
+  .burger__traits::before,
+  .burger__traits::after {
+    display: block;
+    width: var(--space-5);
+    height: 2px;
+    background: currentColor;
+    content: '';
+  }
+  .burger__traits {
+    position: relative;
+  }
+  .burger__traits::before {
+    position: absolute;
+    top: calc(-1 * var(--space-2));
+  }
+  .burger__traits::after {
+    position: absolute;
+    top: var(--space-2);
+  }
+  .nav {
+    display: none;
+    flex-basis: 100%;
+    padding-block: var(--space-4) var(--space-7);
+  }
+  .nav[data-ouvert] {
+    display: block;
+  }
+  .entree {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: var(--space-7);
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-border-ink);
+    background: none;
+    text-decoration: none;
+    text-align: left;
+  }
+  button.entree::after {
+    content: '+';
+    margin-left: auto;
+    font-size: var(--text-lg);
+    letter-spacing: 0;
+  }
+  button.entree[aria-expanded='true']::after {
+    content: '–';
+  }
+  .entree[aria-current],
+  .entree[data-actif] {
+    color: var(--color-accent-bright);
+  }
+  .panneau .panneau__fond {
+    padding: var(--space-4) 0 var(--space-5);
+  }
+  .panneau__titre {
+    display: none;
+  }
+  .panneau__liens a {
+    display: block;
+    padding-block: var(--space-3);
+    text-decoration: none;
+  }
+  .panneau__note {
+    display: block;
+    color: var(--color-on-ink-muted);
+  }
+  .panneau__liens a:hover .t-lg,
+  .panneau__liens a[aria-current] .t-lg {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-bright);
+    text-underline-offset: var(--space-1);
+  }
+
+  @media (min-width: 1100px) {
+    .barre {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: var(--space-6);
+      min-height: var(--layout-header);
+    }
+    .burger {
+      display: none;
+    }
+    .nav,
+    .nav[data-ouvert] {
+      display: contents;
+    }
+    .logo {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .liste {
+      display: flex;
+      gap: var(--space-6);
+      grid-row: 1;
+    }
+    .liste--gauche {
+      grid-column: 1;
+    }
+    .liste--droite {
+      grid-column: 3;
+      justify-content: flex-end;
+    }
+    .entree {
+      width: auto;
+      min-height: var(--layout-header);
+      border-bottom: 0;
+      box-shadow: inset 0 calc(-1 * var(--space-1)) 0 transparent;
+      white-space: nowrap;
+    }
+    button.entree::after {
+      content: none;
+    }
+    .entree:hover,
+    .entree[aria-expanded='true'],
+    .entree[aria-current],
+    .entree[data-actif] {
+      color: inherit;
+      box-shadow: inset 0 calc(-1 * var(--space-1)) 0 var(--color-accent-bright);
+    }
+    .panneau {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      box-shadow: var(--shadow-pop);
+    }
+    .panneau .panneau__fond {
+      display: grid;
+      padding-inline: var(--layout-gutter-lg);
+      grid-template-columns: 1fr 3fr;
+      gap: var(--space-7);
+      padding-block: var(--space-7);
+    }
+    .panneau__titre {
+      display: block;
+      color: var(--color-text-muted);
+    }
+    .panneau__liens {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-4) var(--space-7);
+    }
+    .panneau__note {
+      color: var(--color-text-muted);
+    }
+    .panneau__liens a:hover .t-lg,
+    .panneau__liens a[aria-current] .t-lg {
+      text-decoration-color: var(--color-accent);
+    }
+    .panneau :global(:focus-visible) {
+      outline-color: var(--color-accent);
+    }
+  }
+</style>

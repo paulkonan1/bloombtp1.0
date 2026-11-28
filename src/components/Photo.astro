@@ -1,0 +1,24 @@
+---
+import type { Photo } from '../data';
+
+interface Props {
+  photo?: Photo;
+  ratio?: '4-3' | '16-9' | '1-1' | 'libre';
+  prioritaire?: boolean;
+  class?: string;
+}
+const { photo, ratio = '4-3', prioritaire = false, class: classe = '' } = Astro.props;
+const r = ratio === 'libre' ? '' : `r-${ratio}`;
+---
+
+{
+  photo ? (
+    <div class:list={['photo', r, classe]}>
+      <img src={photo.src} alt={photo.alt} loading={prioritaire ? 'eager' : 'lazy'} decoding="async" />
+    </div>
+  ) : (
+    <div class:list={['photo', 'photo--vide', r, classe]}>
+      <span class="t-sm">Photographie à venir</span>
+    </div>
+  )
+}

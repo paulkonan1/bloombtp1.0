@@ -1,0 +1,57 @@
+---
+import type { Bloc } from '../data';
+import { fort } from '../lib/texte';
+import BlocTexte from './BlocTexte.astro';
+import Chiffres from './Chiffres.astro';
+import Onglets from './Onglets.astro';
+
+interface Props {
+  blocs: Bloc[];
+  /** Affiche des emplacements photo à côté des blocs de texte. */
+  illustre?: boolean;
+}
+const { blocs, illustre = false } = Astro.props;
+let nTexte = 0;
+---
+
+{
+  blocs.map((b, i) => (
+    <section class:list={['section', { surface: b.type === 'cartes' }]}>
+      <div class="conteneur">
+        {b.type === 'texte' && (
+          <BlocTexte titre={b.titre} texte={b.texte} photo={b.photo} avecPhoto={illustre} inverse={nTexte++ % 2 === 1} />
+        )}
+        {b.type === 'chiffres' && (
+          <>
+            <h2 class="invisible">{b.titre}</h2>
+            <Chiffres items={b.items} />
+          </>
+        )}
+        {b.type === 'onglets' && <Onglets id={`bloc-${i}`} titre={b.titre} items={b.items} />}
+        {b.type === 'cartes' && (
+          <>
+            <h2 class="t-2xl titre-cartes" set:html={fort(b.titre)} />
+            <ul class:list={['grille', b.items.length === 3 ? 'grille--3' : 'grille--4']}>
+              {b.items.map((c) => (
+                <li class="carte fiche">
+                  <h3 class="t-lg">{c.titre}</h3>
+                  <p class="attenue">{c.texte}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  ))
+}
+
+<style>
+  .titre-cartes {
+    margin-bottom: var(--space-6);
+  }
+  .fiche {
+    background: var(--color-bg);
+    border-top: var(--space-1) solid var(--color-accent);
+  }
+</style>

@@ -1,0 +1,136 @@
+---
+import { cheminActivite, cheminPage, getActivites, getPages, getSite } from '../data';
+
+const site = await getSite();
+const activites = await getActivites();
+const engagements = await getPages('engagement');
+const entreprise = await getPages('entreprise');
+const legal = await getPages('legal');
+const annee = new Date().getFullYear();
+---
+
+<footer class="pied sombre">
+  <div class="conteneur haut">
+    <div class="rappel pile">
+      <p class="marque">{site.nom}</p>
+      <p class="t-xl">Un projet à construire ? <strong>Parlons-en.</strong></p>
+      <p><a class="btn btn--clair" href="/contact/projet">Décrire mon projet</a></p>
+      <address class="t-sm attenue">
+        {site.adresse.map((l) => <span>{l}</span>)}
+        <a href={`mailto:${site.email}`}>{site.email}</a>
+        <span>{site.telephone}</span>
+      </address>
+    </div>
+
+    <nav class="plan" aria-label="Pied de page">
+      <div>
+        <h2 class="label">Activités</h2>
+        <ul>
+          {activites.map((a) => <li><a href={cheminActivite(a)}>{a.nom}</a></li>)}
+          <li><a href="/realisations">Toutes les réalisations</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="label">Engagements</h2>
+        <ul>
+          {engagements.map((p) => <li><a href={cheminPage(p)}>{p.titre}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <h2 class="label">Entreprise</h2>
+        <ul>
+          {entreprise.map((p) => <li><a href={cheminPage(p)}>{p.titre}</a></li>)}
+          <li><a href="/entreprise/histoire">Notre histoire</a></li>
+          <li><a href="/zones-intervention">Zones d’intervention</a></li>
+          <li><a href="/actualites">Actualités</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="label">Contact</h2>
+        <ul>
+          <li><a href="/contact/projet">Confier un projet</a></li>
+          <li><a href="/contact/question">Poser une question</a></li>
+          {site.reseaux.map((r) => <li><a href={r.url} rel="noopener">{r.nom}</a></li>)}
+        </ul>
+      </div>
+    </nav>
+  </div>
+
+  <div class="conteneur bas t-sm">
+    <ul class="legal">
+      {legal.map((p) => <li><a href={cheminPage(p)}>{p.titre}</a></li>)}
+      <li><a href="/plan-du-site">Plan du site</a></li>
+    </ul>
+    <p class="attenue">© {annee} {site.nom}</p>
+  </div>
+</footer>
+
+<style>
+  .haut {
+    display: grid;
+    gap: var(--space-7);
+    padding-block: var(--space-8);
+  }
+  .marque {
+    display: inline-block;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid currentColor;
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+  }
+  .rappel > * + * {
+    margin-top: var(--space-5);
+  }
+  address {
+    display: grid;
+    gap: var(--space-1);
+    font-style: normal;
+  }
+  .plan {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+  .plan h2 {
+    margin-bottom: var(--space-4);
+  }
+  .plan ul {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .plan a,
+  .legal a,
+  address a {
+    color: var(--color-on-ink-muted);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+  .plan a:hover,
+  .legal a:hover,
+  address a:hover {
+    color: var(--color-on-ink);
+    text-decoration: underline;
+  }
+  .bas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-6);
+    justify-content: space-between;
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--color-border-ink);
+  }
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+  @media (min-width: 1100px) {
+    .haut {
+      grid-template-columns: 1fr 2fr;
+    }
+    .plan {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

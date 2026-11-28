@@ -1,0 +1,81 @@
+---
+import Bandeau from '../../../../components/Bandeau.astro';
+import BandeauContact from '../../../../components/BandeauContact.astro';
+import BlocTexte from '../../../../components/BlocTexte.astro';
+import CarteRealisation from '../../../../components/CarteRealisation.astro';
+import Onglets from '../../../../components/Onglets.astro';
+import { cheminActivite, getActivite, getProduits, getRealisations, type Produit } from '../../../../data';
+import Base from '../../../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  return (await getProduits()).map((p) => ({ params: { activite: p.activite, produit: p.slug }, props: { produit: p } }));
+}
+
+interface Props {
+  produit: Produit;
+}
+const { produit: p } = Astro.props;
+const activite = await getActivite(p.activite);
+const realisations = await getRealisations({ produit: p.slug });
+---
+
+<Base titre={p.nom} description={p.resume}>
+  <Bandeau titre={p.nom} surtitre={activite?.nom} photo={p.photo}>
+    <nav class="fil t-sm" aria-label="Fil d’Ariane">
+      <a href={cheminActivite(p.activite)}>← {activite?.nom}</a>
+    </nav>
+  </Bandeau>
+
+  <section class="section">
+    <div class="conteneur">
+      <BlocTexte titre={p.titre} texte={p.texte} photo={p.photo} avecPhoto />
+    </div>
+  </section>
+
+  {
+    p.expertises.length > 0 && (
+      <section class="section surface">
+        <div class="conteneur">
+          <Onglets id="expertises" titre="Comment nous **menons le chantier**" items={p.expertises} />
+        </div>
+      </section>
+    )
+  }
+
+  <BandeauContact activite={p.activite} />
+
+  <section class="section" aria-labelledby="titre-realisations">
+    <div class="conteneur">
+      <h2 class="t-2xl titre" id="titre-realisations">Nos réalisations en <strong>{p.nom.toLowerCase()}</strong></h2>
+      {
+        realisations.length ? (
+          <ul class="grille grille--2">
+            {realisations.map((r) => <li><CarteRealisation realisation={r} niveau="h3" /></li>)}
+          </ul>
+        ) : (
+          <div class="vide">
+            <p>Nous n’avons pas encore publié de chantier de ce type.</p>
+            <p><a class="btn" href="/realisations">Voir toutes les réalisations</a></p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  .titre {
+    margin-bottom: var(--space-6);
+  }
+  .fil {
+    margin-top: var(--space-5);
+  }
+  .fil a {
+    color: var(--color-on-ink-muted);
+    text-decoration: none;
+  }
+  .fil a:hover {
+    color: var(--color-on-ink);
+    text-decoration: underline;
+  }
+</style>

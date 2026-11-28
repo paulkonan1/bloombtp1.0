@@ -1,0 +1,48 @@
+---
+import type { Actualite } from '../data';
+import { dateLisible } from '../lib/texte';
+import Photo from './Photo.astro';
+
+interface Props {
+  actualite: Actualite;
+  niveau?: 'h2' | 'h3';
+  grande?: boolean;
+}
+const { actualite: a, niveau: T = 'h3', grande = false } = Astro.props;
+const categorie = a.categorie === 'communique' ? 'Communiqué' : 'Actualité';
+---
+
+<a class:list={['actu', { 'actu--grande': grande }]} href={`/actualites/${a.slug}`}>
+  <Photo photo={a.photo} ratio="16-9" />
+  <div class="texte">
+    <p class="label meta">{categorie} · <time datetime={a.date}>{dateLisible(a.date)}</time></p>
+    <T class:list={[grande ? 't-xl' : 't-lg', 'cesure']}>{a.titre}</T>
+    {grande && <p class="attenue">{a.chapo}</p>}
+  </div>
+</a>
+
+<style>
+  .actu {
+    display: grid;
+    gap: var(--space-4);
+    height: 100%;
+    align-content: start;
+    text-decoration: none;
+  }
+  .texte > * + * {
+    margin-top: var(--space-2);
+  }
+  .meta {
+    color: var(--color-text-muted);
+  }
+  .actu:hover :is(h2, h3) {
+    color: var(--color-accent);
+  }
+  @media (min-width: 1100px) {
+    .actu--grande {
+      grid-template-columns: 3fr 2fr;
+      gap: var(--space-7);
+      align-items: center;
+    }
+  }
+</style>

@@ -1,0 +1,46 @@
+---
+interface Props {
+  /** Slug de l'activité à préremplir dans le formulaire. */
+  activite?: string;
+  variante?: 'projet' | 'question';
+}
+const { activite, variante = 'projet' } = Astro.props;
+const origine = Astro.url.pathname;
+const params = new URLSearchParams();
+if (activite) params.set('activite', activite);
+params.set('origine', origine);
+const href = `/contact/${variante}?${params}`;
+---
+
+<section class="section--serree">
+  <div class="conteneur">
+    <div class="encart sombre">
+      <h2 class="t-xl titre">
+        {variante === 'projet' ? <>Un projet à construire ? <strong>Parlons-en.</strong></> : <>Une question ? <strong>Écrivez-nous.</strong></>}
+      </h2>
+      <p class="attenue">
+        {variante === 'projet' ? 'Quelques lignes suffisent. Nous vous rappelons pour en discuter.' : 'Riverain, fournisseur, candidat : nous lisons chaque message.'}
+      </p>
+      <a class="btn btn--clair" href={href}>{variante === 'projet' ? 'Décrire mon projet' : 'Poser ma question'}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .encart {
+    display: grid;
+    gap: var(--space-5);
+    align-items: center;
+    padding: var(--space-6) var(--space-5);
+  }
+  .titre {
+    text-transform: uppercase;
+  }
+  @media (min-width: 1100px) {
+    .encart {
+      grid-template-columns: 2fr 2fr auto;
+      gap: var(--space-7);
+      padding: var(--space-7);
+    }
+  }
+</style>

@@ -1,0 +1,42 @@
+feature,area,priority,original,clone,notes
+En-tête avec navigation principale et logo centré,gabarit,must,yes,no,
+Méga-menu des activités avec liste et photo,gabarit,must,yes,no,
+Menu mobile en burger,gabarit,must,yes,no,
+Pied de page avec plan du site et liens légaux,gabarit,must,yes,no,
+Lien d'évitement vers le contenu,gabarit,must,yes,no,
+Accueil avec visuel plein écran et titre animé,accueil,must,yes,no,
+Carrousel des produits mis en avant,accueil,must,yes,no,
+Blocs de différences image et texte,accueil,must,yes,no,
+Bandeau contact présent sur les pages,contact,must,yes,no,
+Page activité avec ses produits,activités,must,yes,no,
+Page produit avec onglets d'expertises,activités,must,yes,no,
+Liste des réalisations en grille avec compteur,réalisations,must,yes,no,
+Filtre des réalisations par famille de produits,réalisations,must,yes,no,
+Fiche réalisation avec faits clés et chiffres clés,réalisations,must,yes,no,
+Galerie photo sur la fiche réalisation,réalisations,must,yes,no,
+Formulaire de demande de projet avec validation et consentement,contact,must,yes,no,
+Pages légales (mentions et confidentialité),légal,must,yes,no,
+Réalisations liées en bas de fiche et de page produit,réalisations,should,yes,no,
+Formulaire de question générale avec statut du demandeur,contact,should,yes,no,
+Activité d'origine transmise au formulaire de contact,contact,should,yes,no,
+Champ piège anti-robots sur les formulaires,contact,should,yes,no,
+Page institutionnelle avec chiffres clés,entreprise,should,yes,no,
+Pages engagements,entreprise,should,yes,no,
+Liste des actualités avec article à la une,actualités,should,yes,no,
+Page article avec articles liés,actualités,should,yes,no,
+Trois dernières actualités sur l'accueil,actualités,should,yes,no,
+Bandeau de consentement aux cookies,légal,should,yes,no,nécessaire seulement si des traceurs sont posés
+Bandeau de texte défilant,accueil,should,yes,no,à couper en mouvement réduit
+Page introuvable,gabarit,should,yes,no,non vue sur l'original
+Filtre des actualités par catégorie,actualités,could,yes,no,
+Frise historique par années,entreprise,could,yes,no,
+Vidéo de présentation,entreprise,could,yes,no,
+Filtre des réalisations par pays,réalisations,could,yes,no,à remplacer par ville ou région pour une entreprise locale
+Carte interactive des implantations,présence,could,yes,no,échelle d'un groupe mondial
+Sélecteur de langue,gabarit,could,yes,no,
+Plan du site,légal,could,yes,no,
+Choix du pays dans le bandeau contact,contact,could,yes,skip,sert à router vers des équipes par pays
+Recherche d'offres vers le portail carrières,emploi,could,yes,skip,portail externe ; un simple lien ou email suffit
+Catalogue de 268 réalisations,réalisations,could,yes,skip,données de l'original ; BLOOM BTP publie ses propres projets
+Photographies et vidéos de l'original,contenu,could,yes,skip,protégées ; vraies photos de BLOOM BTP à la place
+Liaison des formulaires à un outil de gestion des prospects,contact,could,yes,skip,outil interne de l'original ; envoi par email à la place

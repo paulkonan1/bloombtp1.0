@@ -1,0 +1,50 @@
+---
+import type { Photo as TPhoto } from '../data';
+import Photo from './Photo.astro';
+
+interface Props {
+  href: string;
+  titre: string;
+  texte: string;
+  photo?: TPhoto;
+}
+const { href, titre, texte, photo } = Astro.props;
+---
+
+<li>
+  <a class="carte-sombre" href={href}>
+    <Photo photo={photo} ratio="4-3" />
+    <div class="texte">
+      <h3 class="t-lg cesure">{titre}</h3>
+      <p class="t-sm resume">{texte}</p>
+    </div>
+  </a>
+</li>
+
+<style>
+  .carte-sombre {
+    display: block;
+    height: 100%;
+    color: var(--color-on-ink);
+    text-decoration: none;
+  }
+  .carte-sombre :global(.photo--vide) {
+    border-color: var(--color-border-ink);
+    background: transparent;
+    color: var(--color-on-ink-muted);
+  }
+  .texte {
+    padding-top: var(--space-4);
+  }
+  .texte > * + * {
+    margin-top: var(--space-2);
+  }
+  .resume {
+    color: var(--color-on-ink-muted);
+  }
+  .carte-sombre:hover h3 {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-bright);
+    text-underline-offset: var(--space-1);
+  }
+</style>

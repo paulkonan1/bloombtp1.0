@@ -1,0 +1,329 @@
+---
+import { getActivites, getSite } from '../data';
+
+interface Props {
+  type: 'projet' | 'question';
+}
+const { type } = Astro.props;
+const site = await getSite();
+const activites = await getActivites();
+---
+
+<div class="formulaire" data-formulaire data-type={type}>
+  <div class="etat etat--ok" role="status" tabindex="-1" hidden data-succes>
+    <h2 class="t-xl">Votre message est bien parti.</h2>
+    <p>Nous vous répondons sous deux jours ouvrés, à l’adresse que vous avez indiquée.</p>
+    <p><a class="lien-fleche" href="/realisations">Voir nos réalisations en attendant</a></p>
+  </div>
+
+  <form novalidate data-form>
+    <div class="etat etat--erreur" role="alert" tabindex="-1" hidden data-resume>
+      <p class="t-lg" data-resume-titre></p>
+      <ul data-resume-liste></ul>
+    </div>
+
+    <p class="t-sm attenue">Les champs marqués « obligatoire » sont nécessaires pour vous répondre.</p>
+
+    <div class="piege" aria-hidden="true">
+      <label for="f-site-web">Ne remplissez pas ce champ</label>
+      <input id="f-site-web" name="siteWeb" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <input type="hidden" name="origine" />
+
+    <div class="ligne">
+      <div class="champ">
+        <label for="f-prenom">Prénom <span class="t-sm attenue">(obligatoire)</span></label>
+        <input id="f-prenom" name="prenom" type="text" autocomplete="given-name" maxlength="80" required />
+        <p class="erreur t-sm" id="e-prenom" hidden></p>
+      </div>
+      <div class="champ">
+        <label for="f-nom">Nom <span class="t-sm attenue">(obligatoire)</span></label>
+        <input id="f-nom" name="nom" type="text" autocomplete="family-name" maxlength="80" required />
+        <p class="erreur t-sm" id="e-nom" hidden></p>
+      </div>
+    </div>
+
+    <div class="ligne">
+      <div class="champ">
+        <label for="f-email">Adresse email <span class="t-sm attenue">(obligatoire)</span></label>
+        <input id="f-email" name="email" type="email" autocomplete="email" maxlength="254" required />
+        <p class="erreur t-sm" id="e-email" hidden></p>
+      </div>
+      <div class="champ">
+        <label for="f-telephone">Téléphone</label>
+        <input id="f-telephone" name="telephone" type="tel" autocomplete="tel" maxlength="30" />
+        <p class="erreur t-sm" id="e-telephone" hidden></p>
+      </div>
+    </div>
+
+    <div class="ligne">
+      <div class="champ">
+        <label for="f-societe">Société ou organisme</label>
+        <input id="f-societe" name="societe" type="text" autocomplete="organization" maxlength="120" />
+      </div>
+      <div class="champ">
+        <label for="f-fonction">Fonction</label>
+        <input id="f-fonction" name="fonction" type="text" autocomplete="organization-title" maxlength="120" />
+      </div>
+    </div>
+
+    {
+      type === 'projet' ? (
+        <div class="champ">
+          <label for="f-activite">Type de travaux <span class="t-sm attenue">(obligatoire)</span></label>
+          <select id="f-activite" name="activite" required>
+            <option value="">Choisir dans la liste</option>
+            {activites.map((a) => <option value={a.slug}>{a.nom}</option>)}
+            <option value="autre">Je ne sais pas encore</option>
+          </select>
+          <p class="erreur t-sm" id="e-activite" hidden />
+        </div>
+      ) : (
+        <div class="champ">
+          <label for="f-statut">Vous êtes <span class="t-sm attenue">(obligatoire)</span></label>
+          <select id="f-statut" name="statut" required>
+            <option value="">Choisir dans la liste</option>
+            {site.statuts.map((s) => <option value={s}>{s}</option>)}
+          </select>
+          <p class="erreur t-sm" id="e-statut" hidden />
+        </div>
+      )
+    }
+
+    <div class="champ">
+      <label for="f-message">
+        {type === 'projet' ? 'Votre projet' : 'Votre question'} <span class="t-sm attenue">(obligatoire)</span>
+      </label>
+      <textarea id="f-message" name="message" rows="6" maxlength="5000" required aria-describedby="a-message"></textarea>
+      <p class="t-sm attenue" id="a-message">
+        {type === 'projet' ? 'Lieu, nature des travaux, surface approximative, date souhaitée : ce que vous savez déjà.' : 'Donnez-nous le contexte pour que la bonne personne vous réponde.'}
+      </p>
+      <p class="erreur t-sm" id="e-message" hidden></p>
+    </div>
+
+    <div class="champ champ--case">
+      <input id="f-consentement" name="consentement" type="checkbox" required />
+      <label for="f-consentement">
+        J’accepte que {site.nom} utilise ces informations pour me répondre, comme décrit dans la
+        <a href="/confidentialite">page confidentialité</a>. <span class="t-sm attenue">(obligatoire)</span>
+      </label>
+      <p class="erreur t-sm" id="e-consentement" hidden></p>
+    </div>
+
+    <button class="btn" type="submit" data-envoyer>Envoyer ma demande</button>
+  </form>
+</div>
+
+<script>
+  import { envoyerDemande, validerDemande } from '../data/contact';
+  import type { DemandeContact } from '../data/types';
+
+  document.querySelectorAll<HTMLElement>('[data-formulaire]').forEach((racine) => {
+    const form = racine.querySelector<HTMLFormElement>('[data-form]')!;
+    const succes = racine.querySelector<HTMLElement>('[data-succes]')!;
+    const resume = racine.querySelector<HTMLElement>('[data-resume]')!;
+    const resumeTitre = racine.querySelector<HTMLElement>('[data-resume-titre]')!;
+    const resumeListe = racine.querySelector<HTMLElement>('[data-resume-liste]')!;
+    const bouton = racine.querySelector<HTMLButtonElement>('[data-envoyer]')!;
+    const libelleBouton = bouton.textContent ?? '';
+    const cle = crypto.randomUUID();
+    const champ = (nom: string) => form.elements.namedItem(nom) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+
+    // Préremplissage depuis l'adresse (?activite=..., ?origine=...).
+    const params = new URLSearchParams(location.search);
+    const activite = champ('activite') as HTMLSelectElement | null;
+    const voulue = params.get('activite');
+    if (activite && voulue && [...activite.options].some((o) => o.value === voulue)) activite.value = voulue;
+    const origine = champ('origine');
+    if (origine) origine.value = (params.get('origine') ?? '').slice(0, 200);
+
+    const lire = (): DemandeContact => {
+      const v = (nom: string) => (champ(nom)?.value ?? '').trim();
+      return {
+        type: racine.dataset.type === 'question' ? 'question' : 'projet',
+        prenom: v('prenom'),
+        nom: v('nom'),
+        email: v('email'),
+        telephone: v('telephone') || undefined,
+        societe: v('societe') || undefined,
+        fonction: v('fonction') || undefined,
+        activite: v('activite') || undefined,
+        statut: v('statut') || undefined,
+        message: v('message'),
+        consentement: (champ('consentement') as HTMLInputElement).checked,
+        origine: v('origine') || undefined,
+        siteWeb: v('siteWeb') || undefined,
+        cle,
+      };
+    };
+
+    const marquer = (nom: string, message?: string) => {
+      const c = champ(nom);
+      const e = form.querySelector<HTMLElement>(`#e-${nom}`);
+      if (!c || !e) return;
+      const aide = c.id === 'f-message' ? 'a-message ' : '';
+      if (message) {
+        c.setAttribute('aria-invalid', 'true');
+        c.setAttribute('aria-describedby', `${aide}e-${nom}`);
+        e.textContent = message;
+        e.hidden = false;
+      } else {
+        c.removeAttribute('aria-invalid');
+        if (aide) c.setAttribute('aria-describedby', aide.trim());
+        else c.removeAttribute('aria-describedby');
+        e.hidden = true;
+      }
+    };
+
+    const afficher = (erreurs: Record<string, string | undefined>, titre: string) => {
+      const noms = ['prenom', 'nom', 'email', 'telephone', 'activite', 'statut', 'message', 'consentement'];
+      noms.forEach((n) => marquer(n, erreurs[n]));
+      const fautifs = noms.filter((n) => erreurs[n]);
+      resumeTitre.textContent = titre;
+      resumeListe.replaceChildren(
+        ...fautifs.map((n) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = `#${champ(n)?.id ?? ''}`;
+          a.textContent = erreurs[n] ?? '';
+          li.append(a);
+          return li;
+        }),
+      );
+      resume.hidden = false;
+      resume.focus();
+    };
+
+    // Une fois une erreur affichée, elle se corrige dès que le champ redevient valide.
+    form.addEventListener('input', (e) => {
+      const nom = (e.target as HTMLInputElement).name;
+      if (!nom || !champ(nom)?.hasAttribute('aria-invalid')) return;
+      const erreurs = validerDemande(lire()) as Record<string, string | undefined>;
+      marquer(nom, erreurs[nom]);
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (bouton.getAttribute('aria-busy') === 'true') return;
+      const demande = lire();
+      const erreurs = validerDemande(demande) as Record<string, string | undefined>;
+      const n = Object.keys(erreurs).length;
+      if (n) return afficher(erreurs, n === 1 ? 'Un champ est à corriger.' : `${n} champs sont à corriger.`);
+
+      resume.hidden = true;
+      bouton.setAttribute('aria-busy', 'true');
+      bouton.textContent = 'Envoi en cours…';
+      let resultat;
+      try {
+        resultat = await envoyerDemande(demande);
+      } catch {
+        resultat = { ok: false as const, message: 'La connexion a été interrompue. Vérifiez votre réseau puis réessayez.' };
+      }
+      bouton.removeAttribute('aria-busy');
+      bouton.textContent = libelleBouton;
+
+      if (resultat.ok) {
+        form.hidden = true;
+        succes.hidden = false;
+        succes.focus();
+        return;
+      }
+      afficher(
+        (resultat.erreurs ?? {}) as Record<string, string | undefined>,
+        resultat.message ?? 'Certains champs sont à corriger.',
+      );
+    });
+  });
+</script>
+
+<style>
+  form {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .ligne {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .champ {
+    display: grid;
+    gap: var(--space-2);
+  }
+  label {
+    font-weight: 600;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    width: 100%;
+    min-height: var(--space-7);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+  }
+  textarea {
+    resize: vertical;
+  }
+  [aria-invalid='true'] {
+    border-color: var(--color-danger) !important;
+    box-shadow: inset 0 0 0 1px var(--color-danger);
+  }
+  .erreur {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+  .champ--case {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    column-gap: var(--space-3);
+  }
+  .champ--case input {
+    width: var(--space-5);
+    height: var(--space-5);
+    margin: var(--space-1) 0 0;
+    accent-color: var(--color-accent);
+  }
+  .champ--case label {
+    font-weight: 400;
+  }
+  .champ--case .erreur {
+    grid-column: 2;
+  }
+  .piege {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .btn {
+    justify-self: start;
+  }
+  .etat {
+    padding: var(--space-5);
+    border-left: var(--space-1) solid;
+    background: var(--color-surface);
+  }
+  .etat > * + * {
+    margin-top: var(--space-3);
+  }
+  .etat--ok {
+    border-color: var(--color-success);
+  }
+  .etat--erreur {
+    border-color: var(--color-danger);
+  }
+  .etat--erreur ul {
+    list-style: disc;
+    padding-left: var(--space-5);
+  }
+  .etat--erreur a {
+    color: var(--color-danger);
+  }
+  @media (min-width: 768px) {
+    .ligne {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
