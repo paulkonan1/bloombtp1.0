@@ -1,6 +1,7 @@
 ---
 import Bandeau from '../../components/Bandeau.astro';
 import Formulaire from '../../components/Formulaire.astro';
+import { getSite } from '../../data';
 import Base from '../../layouts/Base.astro';
 
 export function getStaticPaths() {
@@ -9,6 +10,7 @@ export function getStaticPaths() {
 
 const type = Astro.params.type === 'question' ? 'question' : 'projet';
 const projet = type === 'projet';
+const site = await getSite();
 ---
 
 <Base
@@ -31,7 +33,15 @@ const projet = type === 'projet';
         <Formulaire type={type} />
       </div>
 
-      <aside class="cote" aria-label="Autres demandes">
+      <aside class="cote" aria-label="Coordonnées et autres demandes">
+        <div class="carte coordonnees">
+          <h3 class="t-lg">Nous joindre directement</h3>
+          <address>
+            {site.telephones.map((t) => <a href={`tel:${t.replace(/\s/g, '')}`}>{t}</a>)}
+            <a class="cesure" href={`mailto:${site.email}`}>{site.email}</a>
+            {site.adresse.map((l) => <span class="attenue">{l}</span>)}
+          </address>
+        </div>
         {
           projet ? (
             <a class="carte" href="/contact/question">
@@ -65,6 +75,22 @@ const projet = type === 'projet';
   }
   .colonne {
     max-width: 46rem;
+  }
+  .cote {
+    display: grid;
+    gap: var(--space-4);
+  }
+  address {
+    display: grid;
+    gap: var(--space-2);
+    font-style: normal;
+  }
+  address a {
+    font-weight: 600;
+    text-underline-offset: var(--space-1);
+  }
+  address a:hover {
+    color: var(--color-accent);
   }
   @media (min-width: 1100px) {
     .disposition {

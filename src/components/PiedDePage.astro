@@ -18,7 +18,7 @@ const annee = new Date().getFullYear();
       <address class="t-sm attenue">
         {site.adresse.map((l) => <span>{l}</span>)}
         <a href={`mailto:${site.email}`}>{site.email}</a>
-        <span>{site.telephone}</span>
+        {site.telephones.map((t) => <a href={`tel:${t.replace(/\s/g, '')}`}>{t}</a>)}
       </address>
     </div>
 
@@ -50,7 +50,7 @@ const annee = new Date().getFullYear();
         <ul>
           <li><a href="/contact/projet">Confier un projet</a></li>
           <li><a href="/contact/question">Poser une question</a></li>
-          {site.reseaux.map((r) => <li><a href={r.url} rel="noopener">{r.nom}</a></li>)}
+          {site.reseaux.map((r) => <li><a href={r.url} rel="noopener noreferrer" target="_blank">{r.nom}<span class="invisible"> (nouvel onglet)</span></a></li>)}
         </ul>
       </div>
     </nav>

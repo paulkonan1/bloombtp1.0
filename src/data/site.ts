@@ -1,6 +1,7 @@
 import type { Site } from './types';
 
-// Coordonnées, chiffres et zones : valeurs d'exemple à remplacer par celles de BLOOM BTP.
+// Nom, devise, adresse, email, téléphones et réseaux : fournis par l'entreprise.
+// Chiffres et zones : valeurs d'exemple à remplacer.
 export const site: Site = {
   nom: 'BLOOM BTP',
   slogan: 'Votre priorité de construire, notre satisfaction',
@@ -8,10 +9,13 @@ export const site: Site = {
   promesse: ['des logements', 'des lieux de travail', 'des routes', 'des lotissements'],
   description:
     'BLOOM BTP construit et rénove des bâtiments, réalise des travaux publics, aménage des lotissements et vend des terrains à bâtir.',
-  email: 'contact@exemple.fr',
-  telephone: '00 00 00 00 00',
+  email: 'bloombtpci@bloombtp.com',
+  telephones: ['+225 27 23 26 74 95', '+225 05 85 54 51 51'],
   adresse: ['Village de Bimbresso, Route de Dabou', 'Abidjan, Côte d’Ivoire'],
-  reseaux: [],
+  reseaux: [
+    { nom: 'Facebook', url: 'https://www.facebook.com/BloomBtp/' },
+    { nom: 'TikTok', url: 'https://www.tiktok.com/@bloombtp' },
+  ],
   chiffres: [
     { valeur: '00', unite: 'années de métier' },
     { valeur: '00', unite: 'chantiers livrés' },

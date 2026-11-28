@@ -110,7 +110,8 @@ export interface Site {
   promesse: string[];
   description: string;
   email: string;
-  telephone: string;
+  /** Numéros au format international, avec espaces pour la lecture. */
+  telephones: string[];
   adresse: string[];
   reseaux: { nom: string; url: string }[];
   chiffres: Chiffre[];
