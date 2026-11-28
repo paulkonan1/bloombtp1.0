@@ -1,7 +1,7 @@
 import type { Site } from './types';
 
 // Nom, devise, adresse, email, téléphones et réseaux : fournis par l'entreprise.
-// Chiffres et zones : valeurs d'exemple à remplacer.
+// Zones : « partout en Côte d'Ivoire », indiqué par l'entreprise. Chiffres : valeurs d'exemple à remplacer.
 export const site: Site = {
   nom: 'BLOOM BTP',
   slogan: 'Votre priorité de construire, notre satisfaction',
@@ -22,8 +22,8 @@ export const site: Site = {
     { valeur: '00', unite: 'compagnons et encadrants' },
   ],
   zones: [
-    { nom: 'Zone principale', texte: 'Le secteur où nos équipes interviennent chaque jour, à moins d’une heure du dépôt.' },
-    { nom: 'Zone étendue', texte: 'Les chantiers plus éloignés, étudiés au cas par cas selon leur taille et leur durée.' },
+    { nom: 'Abidjan et sa région', texte: 'Notre siège est à Bimbresso, sur la route de Dabou. C’est de là que partent nos équipes.' },
+    { nom: 'Toute la Côte d’Ivoire', texte: 'Nous intervenons sur l’ensemble du territoire, quelle que soit la ville ou la région de votre projet.' },
   ],
   statuts: [
     'Particulier',
