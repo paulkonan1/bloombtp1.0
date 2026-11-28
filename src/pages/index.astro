@@ -37,6 +37,7 @@ const phrase = 'Notre façon de travailler';
   <section class="accueil sombre">
     {fond && <img class="accueil__fond" src={fond.src} alt="" loading="eager" decoding="async" />}
     <div class="conteneur accueil__corps">
+      <p class="label accueil__devise">{site.slogan}</p>
       <h1 class="accueil__titre">
         <span class="invisible">Nous construisons {site.promesse.join(', ')}.</span>
         <span aria-hidden="true">
@@ -166,6 +167,11 @@ const phrase = 'Notre façon de travailler';
     align-content: center;
     min-height: 70svh;
     padding-block: var(--space-8);
+  }
+  .accueil__devise {
+    padding-left: var(--space-4);
+    border-left: var(--space-1) solid var(--color-accent-bright);
+    color: var(--color-on-ink);
   }
   .accueil__titre {
     font-size: var(--text-2xl);
