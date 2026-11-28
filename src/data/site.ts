@@ -10,7 +10,7 @@ export const site: Site = {
     'BLOOM BTP construit et rénove des bâtiments, réalise des travaux publics, aménage des lotissements et vend des terrains à bâtir.',
   email: 'contact@exemple.fr',
   telephone: '00 00 00 00 00',
-  adresse: ['Adresse du siège', 'Code postal, ville'],
+  adresse: ['Village de Bimbresso, Route de Dabou', 'Abidjan, Côte d’Ivoire'],
   reseaux: [],
   chiffres: [
     { valeur: '00', unite: 'années de métier' },
