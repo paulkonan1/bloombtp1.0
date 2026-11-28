@@ -14,12 +14,12 @@ Liste des réalisations en grille avec compteur,réalisations,must,yes,yes,
 Filtre des réalisations par famille de produits,réalisations,must,yes,yes,appliqué à chaque case cochée et gardé dans l'adresse
 Fiche réalisation avec faits clés et chiffres clés,réalisations,must,yes,yes,
 Galerie photo sur la fiche réalisation,réalisations,must,yes,partial,état vide vérifié ; visionneuse écrite mais jamais essayée avec de vraies photos
-Formulaire de demande de projet avec validation et consentement,contact,must,yes,partial,validation et états complets ; envoi simulé jusqu'à replica-backend
+Formulaire de demande de projet avec validation et consentement,contact,must,yes,partial,enregistrement et emails écrits et testés contre de faux services ; en attente des comptes Supabase et Resend pour un essai réel
 Pages légales (mentions et confidentialité),légal,must,yes,partial,gabarit en place ; mentions à compléter par l'entreprise
 Réalisations liées en bas de fiche et de page produit,réalisations,should,yes,yes,
-Formulaire de question générale avec statut du demandeur,contact,should,yes,partial,envoi simulé jusqu'à replica-backend
+Formulaire de question générale avec statut du demandeur,contact,should,yes,partial,même état que le formulaire de projet
 Activité d'origine transmise au formulaire de contact,contact,should,yes,yes,
-Champ piège anti-robots sur les formulaires,contact,should,yes,partial,champ présent ; le contrôle côté serveur viendra avec replica-backend
+Champ piège anti-robots sur les formulaires,contact,should,yes,yes,contrôlé côté serveur avec une limite de 5 envois par heure
 Page institutionnelle avec chiffres clés,entreprise,should,yes,yes,
 Pages engagements,entreprise,should,yes,yes,
 Liste des actualités avec article à la une,actualités,should,yes,yes,

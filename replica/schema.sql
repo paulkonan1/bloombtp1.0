@@ -1,5 +1,5 @@
 -- Site BLOOM BTP : seule table du projet.
--- Le reste du contenu vit dans des fichiers (collections de contenu Astro).
+-- Le reste du contenu vit dans des fichiers (src/data).
 
 create table contact_requests (
   id uuid primary key default gen_random_uuid(),
@@ -16,6 +16,8 @@ create table contact_requests (
   consent_at timestamptz not null,
   source_path text,
   idempotency_key uuid not null,
+  -- Empreinte salée de l'adresse IP, pour limiter le débit. L'adresse elle-même n'est jamais stockée.
+  ip_hash text not null check (char_length(ip_hash) = 64),
   email_status text not null default 'en_attente'
     check (email_status in ('en_attente', 'envoye', 'echec')),
   handled_at timestamptz,
@@ -29,11 +31,15 @@ create table contact_requests (
 
 -- Un double envoi du même formulaire ne crée qu'une ligne.
 create unique index contact_requests_idempotency_key on contact_requests (idempotency_key);
--- Tri de la boîte de réception et relance des emails en échec.
+-- Tri de la boîte de réception.
 create index contact_requests_created_at on contact_requests (created_at desc);
+-- Limite de débit : demandes d'une même empreinte sur la dernière heure.
+create index contact_requests_ip_hash_created_at on contact_requests (ip_hash, created_at desc);
+-- Relance des emails en échec.
 create index contact_requests_email_status on contact_requests (email_status)
   where email_status <> 'envoye';
 
 -- Aucune politique : ni lecture ni écriture avec la clé publique.
 -- Seule la fonction serveur écrit, avec la clé de service.
 alter table contact_requests enable row level security;
+revoke all on contact_requests from anon, authenticated;

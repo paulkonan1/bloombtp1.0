@@ -4,5 +4,7 @@ dist/
 .playwright-mcp/
 .env
 .env.*
+!.env.example
+.vercel/
 # captures de référence de l'original : jamais publiées
 replica/screens/

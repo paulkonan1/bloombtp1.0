@@ -1,14 +1,19 @@
-// Validation et envoi des demandes de contact. Importé par le navigateur : ne rien importer d'autre ici.
+// Validation et envoi des demandes de contact. Importé par le navigateur et par la fonction serveur :
+// ne rien importer d'autre ici que des types.
 import type { DemandeContact, ResultatContact } from './types';
 
-// Validation partagée par le navigateur et, plus tard, par la fonction serveur.
+/** Mêmes règles des deux côtés : le navigateur pour aider, le serveur pour décider. */
 export function validerDemande(d: DemandeContact): Partial<Record<keyof DemandeContact, string>> {
   const e: Partial<Record<keyof DemandeContact, string>> = {};
   if (!d.prenom.trim()) e.prenom = 'Indiquez votre prénom.';
+  else if (d.prenom.length > 80) e.prenom = 'Ce prénom est trop long.';
   if (!d.nom.trim()) e.nom = 'Indiquez votre nom.';
+  else if (d.nom.length > 80) e.nom = 'Ce nom est trop long.';
   if (!d.email.trim()) e.email = 'Indiquez votre adresse email.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) e.email = 'Cette adresse email semble incomplète.';
-  if (d.telephone && !/^[+\d][\d\s().-]{5,}$/.test(d.telephone.trim())) e.telephone = 'Ce numéro semble incomplet.';
+  else if (d.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) {
+    e.email = 'Cette adresse email semble incomplète.';
+  }
+  if (d.telephone && !/^[+\d][\d\s().-]{5,29}$/.test(d.telephone.trim())) e.telephone = 'Ce numéro semble incomplet.';
   if (d.type === 'projet' && !d.activite) e.activite = 'Choisissez le type de travaux.';
   if (d.type === 'question' && !d.statut) e.statut = 'Dites-nous qui vous êtes.';
   if (!d.message.trim()) e.message = 'Décrivez votre demande en quelques lignes.';
@@ -17,20 +22,25 @@ export function validerDemande(d: DemandeContact): Partial<Record<keyof DemandeC
   return e;
 }
 
-const clesEnvoyees = new Set<string>();
+const ECHEC = 'L’envoi a échoué. Réessayez dans un instant ou écrivez-nous par email.';
 
-/**
- * Envoi d'une demande. Version factice : rien ne quitte le navigateur.
- * replica-backend la remplacera par un POST /api/contact, sans changer la signature.
- */
+/** Envoie la demande à la fonction serveur. */
 export async function envoyerDemande(d: DemandeContact): Promise<ResultatContact> {
   const erreurs = validerDemande(d);
   if (Object.keys(erreurs).length) return { ok: false, erreurs };
-  if (d.siteWeb) return { ok: true }; // robot : on répond oui et on n'enregistre rien
-  await new Promise((r) => setTimeout(r, 700));
-  if (d.message.trim().toLowerCase() === 'test-echec') {
-    return { ok: false, message: 'L’envoi a échoué. Réessayez dans un instant ou écrivez-nous par email.' };
+
+  const reponse = await fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(d),
+  });
+  let corps: ResultatContact | null = null;
+  try {
+    corps = (await reponse.json()) as ResultatContact;
+  } catch {
+    // Réponse illisible : traitée comme un échec ci-dessous.
   }
-  clesEnvoyees.add(d.cle); // un second envoi avec la même clé ne crée rien de plus
-  return { ok: true };
+  if (reponse.ok && corps?.ok) return { ok: true };
+  if (corps && !corps.ok) return { ok: false, erreurs: corps.erreurs, message: corps.message ?? ECHEC };
+  return { ok: false, message: ECHEC };
 }

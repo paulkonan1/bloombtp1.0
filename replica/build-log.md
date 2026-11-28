@@ -14,8 +14,8 @@ Non vérifié : lecteur d'écran réel, navigateurs autres que Chromium, visionn
 | S03 Fiche réalisation | 2026-11-28 | partiel | galerie jamais essayée avec de vraies photos | |
 | S04 Activité | 2026-11-28 | fait | | |
 | S05 Produit | 2026-11-28 | fait | | |
-| S06 Contact projet | 2026-11-28 | partiel | envoi réel (base, emails, limite de débit) | |
-| S07 Contact question | 2026-11-28 | partiel | envoi réel | |
+| S06 Contact projet | 2026-11-28 | partiel | essai contre de vrais comptes Supabase et Resend (voir `backend.md`) | |
+| S07 Contact question | 2026-11-28 | partiel | même essai réel | |
 | S08 Actualités | 2026-11-28 | fait | pagination, inutile sous une vingtaine d'articles | |
 | S09 Article | 2026-11-28 | fait | | |
 | S10 Zones d'intervention | 2026-11-28 | partiel | pas de carte ; liste de zones à la place | |
