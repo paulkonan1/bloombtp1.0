@@ -1,6 +1,9 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 
+// Rendue par le serveur, seulement pour un membre connecté (src/middleware.ts).
+export const prerender = false;
+
 const categories = [
   'Achat de matériaux',
   'Main-d’œuvre et salaires',

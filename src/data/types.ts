@@ -1,5 +1,5 @@
 export interface Photo {
-  /** Chemin sous /public, par exemple "/photos/residence-01.jpg". Vraies photographies uniquement. */
+  /** Adresse de la photo (stockage Supabase, ou chemin sous /public). Vraies photographies uniquement. */
   src: string;
   alt: string;
 }

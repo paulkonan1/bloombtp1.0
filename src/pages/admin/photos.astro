@@ -1,196 +1,197 @@
 ---
-import '@fontsource-variable/archivo';
-import '../../styles/tokens.css';
-import '../../styles/global.css';
-import { getEmplacements, getSite } from '../../data';
-import { lireManifeste } from '../../lib/serveur/photos';
+// Configuration du site : une photo par emplacement. Réservée aux administrateurs.
+import Admin from '../../layouts/Admin.astro';
+import { getEmplacements } from '../../data';
+import { lirePhotos, type PhotoEnLigne } from '../../lib/serveur/photos';
 
 export const prerender = false;
 
-// L'administration n'existe que sur l'ordinateur du propriétaire, avec « npm run dev ».
-const hote = Astro.url.hostname;
-if (!import.meta.env.DEV || (hote !== 'localhost' && hote !== '127.0.0.1')) {
-  return new Response(null, { status: 404 });
+if (Astro.locals.membre?.role !== 'admin') {
+  return new Response(await fetch(new URL('/404', Astro.url)).then((r) => r.text()).catch(() => 'Page introuvable'), {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
 }
 
-const site = await getSite();
-const manifeste = await lireManifeste();
+let photos: Record<string, PhotoEnLigne[]> = {};
+let erreur = '';
+try {
+  photos = await lirePhotos(Astro.locals.supabase!);
+} catch (e) {
+  console.error('[admin photos]', e);
+  erreur = 'Les photos n’ont pas pu être lues. Vérifiez que la migration 0003_photos_site.sql est appliquée.';
+}
+
 const groupes = getEmplacements().filter((g) => g.items.length);
-const photosDe = (cle: string) => {
-  const v = manifeste[cle];
-  return !v ? [] : Array.isArray(v) ? v : [v];
-};
+const photosDe = (cle: string) => photos[cle] ?? [];
 const tous = groupes.flatMap((g) => g.items);
 const remplis = tous.filter((e) => photosDe(e.cle).length).length;
 const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 ---
 
-<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>Photos du site | Administration {site.nom}</title>
-  </head>
-  <body>
-    <header class="tete sombre">
-      <div class="conteneur tete__barre">
-        <p class="label">Administration · {site.nom}</p>
-        <a class="lien-fleche" href="/admin/">Gestion interne</a> <a class="lien-fleche" href="/">Voir le site</a>
-      </div>
-    </header>
+<Admin titre="Photos du site" actif="photos">
+  <h1 class="t-2xl">Photos du site</h1>
+  <p class="t-md attenue intro">
+    Choisissez une photo pour chaque emplacement.
+    <strong>{remplis} emplacement{remplis > 1 ? 's' : ''} sur {tous.length}</strong>
+    {remplis > 1 ? 'ont' : 'a'} une photo.
+  </p>
 
-    <main class="conteneur corps">
-      <h1 class="t-2xl">Photos du site</h1>
-      <p class="t-md attenue intro">
-        Choisissez une photo pour chaque emplacement. Elle apparaît sur le site dès l’enregistrement.
-        <strong>{remplis} emplacement{remplis > 1 ? 's' : ''} sur {tous.length}</strong> {remplis > 1 ? 'ont' : 'a'} une photo.
-      </p>
+  {erreur && <p class="erreur">{erreur}</p>}
 
-      <ul class="regles">
-        <li>Uniquement de vraies photographies : pas d’image générée par ordinateur.</li>
-        <li>Uniquement des photos dont vous avez les droits, et l’accord des personnes reconnaissables.</li>
-        <li>Largeur d’au moins 800 px ; l’idéal est 2 000 px ou plus, en paysage. La photo est réduite et allégée automatiquement.</li>
-        <li>La position GPS et les autres données cachées de l’appareil sont retirées à l’enregistrement.</li>
-      </ul>
+  <ul class="regles">
+    <li>Uniquement de vraies photographies : pas d’image générée par ordinateur.</li>
+    <li>Uniquement des photos dont vous avez les droits, et l’accord des personnes reconnaissables.</li>
+    <li>Largeur d’au moins 800 px ; l’idéal est 2 000 px ou plus, en paysage. La photo est réduite et allégée automatiquement.</li>
+    <li>La position GPS et les autres données cachées de l’appareil sont retirées à l’enregistrement.</li>
+    <li>Le site public se met à jour tout seul après chaque changement, en 2 à 3 minutes.</li>
+  </ul>
 
-      <p class="etat" role="status" aria-live="polite" data-etat hidden></p>
+  <nav class="sommaire" aria-label="Aller à une rubrique">
+    <ul>
+      {groupes.map((g) => <li><a href={`#${ancre(g.titre)}`}>{g.titre}</a></li>)}
+    </ul>
+  </nav>
 
-      <nav class="sommaire" aria-label="Aller à une rubrique">
-        <ul>
-          {groupes.map((g) => <li><a href={`#${ancre(g.titre)}`}>{g.titre}</a></li>)}
+  {
+    groupes.map((g) => (
+      <section class="groupe" id={ancre(g.titre)} aria-labelledby={`${ancre(g.titre)}-t`}>
+        <h2 class="t-xl" id={`${ancre(g.titre)}-t`}>{g.titre}</h2>
+        <ul class="emplacements">
+          {g.items.map((e) => {
+            const liste = photosDe(e.cle);
+            const id = e.cle.replace(/[^a-z0-9]+/gi, '-');
+            return (
+              <li class="emplacement">
+                <div class="emplacement__tete">
+                  <h3 class="t-lg">{e.libelle}</h3>
+                  <a class="t-sm" href={e.page} target="_blank" rel="noopener">Voir la page</a>
+                </div>
+
+                {liste.length === 0 && <p class="t-sm attenue aucune">Aucune photo pour le moment.</p>}
+
+                {liste.length > 0 && (
+                  <ul class="photos">
+                    {liste.map((p) => (
+                      <li class="photo-ligne">
+                        <img src={p.src} alt="" loading="lazy" />
+                        <form class="ligne" data-form>
+                          <input type="hidden" name="action" value="decrire" />
+                          <input type="hidden" name="id" value={p.id} />
+                          <label for={`alt-${p.id}`}>Description de la photo</label>
+                          <input id={`alt-${p.id}`} name="alt" type="text" value={p.alt} maxlength="200" required />
+                          <div class="actions">
+                            <button class="btn btn--contour btn--sm" type="submit">Enregistrer la description</button>
+                            <button class="btn btn--contour btn--sm retirer" type="submit" name="action" value="retirer" data-confirmer="Retirer cette photo du site ?">
+                              Retirer la photo
+                            </button>
+                          </div>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <form class="ajout" data-form>
+                  <input type="hidden" name="action" value="ajouter" />
+                  <input type="hidden" name="emplacement" value={e.cle} />
+                  <div class="champ">
+                    <label for={`f-${id}`}>
+                      {e.multiple ? 'Ajouter une photo à la galerie' : liste.length ? 'Remplacer par une autre photo' : 'Choisir une photo'}
+                    </label>
+                    <input id={`f-${id}`} name="fichier" type="file" accept="image/jpeg,image/png,image/webp" required />
+                  </div>
+                  <div class="champ">
+                    <label for={`a-${id}`}>Description (ce qu’on voit sur la photo)</label>
+                    <input id={`a-${id}`} name="alt" type="text" maxlength="200" required placeholder="Exemple : façade de la résidence vue depuis la rue" />
+                  </div>
+                  <button class="btn btn--sm" type="submit">{e.multiple ? 'Ajouter' : liste.length ? 'Remplacer' : 'Enregistrer'}</button>
+                </form>
+              </li>
+            );
+          })}
         </ul>
-      </nav>
+      </section>
+    ))
+  }
+</Admin>
 
-      {
-        groupes.map((g) => (
-          <section class="groupe" id={ancre(g.titre)} aria-labelledby={`${ancre(g.titre)}-t`}>
-            <h2 class="t-xl" id={`${ancre(g.titre)}-t`}>{g.titre}</h2>
-            <ul class="emplacements">
-              {g.items.map((e) => {
-                const photos = photosDe(e.cle);
-                const id = e.cle.replace(/[^a-z0-9]+/gi, '-');
-                return (
-                  <li class="emplacement">
-                    <div class="emplacement__tete">
-                      <h3 class="t-lg">{e.libelle}</h3>
-                      <a class="t-sm" href={e.page}>Voir la page</a>
-                    </div>
+<script>
+  import { annoncer } from '../../lib/finance/garde';
 
-                    {photos.length === 0 && <p class="t-sm attenue aucune">Aucune photo pour le moment.</p>}
+  const COTE_MAX = 2400;
 
-                    {photos.length > 0 && (
-                      <ul class="photos">
-                        {photos.map((p, i) => (
-                          <li class="photo-ligne">
-                            <img src={p.src} alt="" loading="lazy" />
-                            <form class="ligne" data-form>
-                              <input type="hidden" name="action" value="decrire" />
-                              <input type="hidden" name="emplacement" value={e.cle} />
-                              <input type="hidden" name="src" value={p.src} />
-                              <label for={`alt-${id}-${i}`}>Description de la photo</label>
-                              <input id={`alt-${id}-${i}`} name="alt" type="text" value={p.alt} maxlength="200" required />
-                              <div class="actions">
-                                <button class="btn btn--contour btn--sm" type="submit">Enregistrer la description</button>
-                                <button class="btn btn--contour btn--sm retirer" type="submit" name="action" value="retirer" data-confirmer="Retirer cette photo du site ?">
-                                  Retirer la photo
-                                </button>
-                              </div>
-                            </form>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+  /**
+   * Réduit la photo dans le navigateur avant l'envoi (limite de 4,5 Mo des fonctions en ligne).
+   * Le serveur la vérifie, la convertit et retire les données cachées ensuite.
+   */
+  async function reduire(fichier: File): Promise<Blob> {
+    let image: ImageBitmap;
+    try {
+      image = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
+    } catch {
+      return fichier; // Le serveur dira si le fichier n'est pas une image.
+    }
+    const echelle = Math.min(1, COTE_MAX / Math.max(image.width, image.height));
+    if (echelle === 1 && fichier.size < 3.5 * 1024 * 1024) return fichier;
+    const toile = document.createElement('canvas');
+    toile.width = Math.round(image.width * echelle);
+    toile.height = Math.round(image.height * echelle);
+    toile.getContext('2d')!.drawImage(image, 0, 0, toile.width, toile.height);
+    return new Promise((ok) => toile.toBlob((b) => ok(b ?? fichier), 'image/jpeg', 0.9));
+  }
 
-                    <form class="ajout" data-form enctype="multipart/form-data">
-                      <input type="hidden" name="action" value="ajouter" />
-                      <input type="hidden" name="emplacement" value={e.cle} />
-                      <div class="champ">
-                        <label for={`f-${id}`}>
-                          {e.multiple ? 'Ajouter une photo à la galerie' : photos.length ? 'Remplacer par une autre photo' : 'Choisir une photo'}
-                        </label>
-                        <input id={`f-${id}`} name="fichier" type="file" accept="image/jpeg,image/png,image/webp" required />
-                      </div>
-                      <div class="champ">
-                        <label for={`a-${id}`}>Description (ce qu’on voit sur la photo)</label>
-                        <input id={`a-${id}`} name="alt" type="text" maxlength="200" required placeholder="Exemple : façade de la résidence vue depuis la rue" />
-                      </div>
-                      <button class="btn btn--sm" type="submit">{e.multiple ? 'Ajouter' : photos.length ? 'Remplacer' : 'Enregistrer'}</button>
-                    </form>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
+  // Après un rechargement, on rappelle ce qui vient d'être fait et on revient au même endroit.
+  const memo = sessionStorage.getItem('admin-photos');
+  if (memo) {
+    sessionStorage.removeItem('admin-photos');
+    const { message, y } = JSON.parse(memo) as { message: string; y: number };
+    annoncer(message);
+    window.scrollTo(0, y);
+  }
+
+  document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bouton = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+      if (bouton?.dataset.confirmer && !confirm(bouton.dataset.confirmer)) return;
+      const donnees = new FormData(form);
+      if (bouton?.name) donnees.set(bouton.name, bouton.value);
+
+      const boutons = [...form.querySelectorAll<HTMLButtonElement>('button')];
+      boutons.forEach((b) => (b.disabled = true));
+      annoncer('Enregistrement en cours…');
+      try {
+        const fichier = donnees.get('fichier');
+        if (fichier instanceof File && fichier.size) donnees.set('fichier', await reduire(fichier), 'photo.jpg');
+        const reponse = await fetch('/api/interne/photos', { method: 'POST', body: donnees });
+        // Session expirée : le serveur répond « introuvable », comme à tout inconnu.
+        if (reponse.status === 404 || reponse.status === 401) {
+          location.assign('/espace-interne');
+          return;
+        }
+        const corps = (await reponse.json().catch(() => ({ ok: false }))) as { ok: boolean; message?: string };
+        if (!corps.ok) {
+          annoncer(corps.message ?? 'L’enregistrement a échoué.', true);
+          return;
+        }
+        sessionStorage.setItem('admin-photos', JSON.stringify({ message: corps.message ?? 'Enregistré.', y: window.scrollY }));
+        location.reload();
+      } catch {
+        annoncer('Pas de connexion internet. Réessayez quand vous serez en ligne.', true);
+      } finally {
+        boutons.forEach((b) => (b.disabled = false));
       }
-    </main>
-
-    <script>
-      const etat = document.querySelector<HTMLElement>('[data-etat]')!;
-      const dire = (texte: string, erreur = false) => {
-        etat.textContent = texte;
-        etat.hidden = false;
-        etat.toggleAttribute('data-erreur', erreur);
-      };
-
-      // Après un rechargement, on rappelle ce qui vient d'être fait et on revient au même endroit.
-      const memo = sessionStorage.getItem('admin-photos');
-      if (memo) {
-        sessionStorage.removeItem('admin-photos');
-        const { message, y } = JSON.parse(memo) as { message: string; y: number };
-        dire(message);
-        window.scrollTo(0, y);
-      }
-
-      document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => {
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const bouton = (e as SubmitEvent).submitter as HTMLButtonElement | null;
-          if (bouton?.dataset.confirmer && !confirm(bouton.dataset.confirmer)) return;
-          const donnees = new FormData(form);
-          if (bouton?.name) donnees.set(bouton.name, bouton.value);
-
-          const boutons = [...form.querySelectorAll<HTMLButtonElement>('button')];
-          boutons.forEach((b) => (b.disabled = true));
-          dire('Enregistrement en cours…');
-          try {
-            const reponse = await fetch('/api/admin/photos', { method: 'POST', body: donnees });
-            const corps = (await reponse.json()) as { ok: boolean; message?: string };
-            if (!corps.ok) {
-              dire(corps.message ?? 'L’enregistrement a échoué.', true);
-              etat.scrollIntoView({ block: 'center' });
-              return;
-            }
-            sessionStorage.setItem('admin-photos', JSON.stringify({ message: corps.message ?? 'Enregistré.', y: window.scrollY }));
-            location.reload();
-          } catch {
-            dire('Le serveur ne répond pas. Vérifiez que « npm run dev » tourne toujours.', true);
-          } finally {
-            boutons.forEach((b) => (b.disabled = false));
-          }
-        });
-      });
-    </script>
-  </body>
-</html>
+    });
+  });
+</script>
 
 <style>
-  .tete__barre {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: var(--layout-header-sm);
-  }
-  .corps {
-    padding-block: var(--space-7) var(--space-9);
-  }
   .intro {
     max-width: var(--layout-text);
+    margin-top: var(--space-4);
+  }
+  .erreur {
     margin-top: var(--space-4);
   }
   .regles {
@@ -202,21 +203,6 @@ const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g,
   }
   .regles li + li {
     margin-top: var(--space-2);
-  }
-  .etat {
-    position: sticky;
-    top: var(--space-2);
-    z-index: 5;
-    margin-top: var(--space-5);
-    padding: var(--space-3) var(--space-4);
-    border-left: var(--space-1) solid var(--color-success);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-pop);
-    font-weight: 600;
-  }
-  .etat[data-erreur] {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
   }
   .sommaire {
     margin-top: var(--space-6);
@@ -267,8 +253,7 @@ const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g,
     background: var(--color-surface);
   }
   .ligne,
-  .ajout,
-  .champ {
+  .ajout {
     display: grid;
     gap: var(--space-2);
   }
@@ -278,18 +263,17 @@ const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g,
     padding-top: var(--space-5);
     border-top: 1px dashed var(--color-border-input);
   }
-  label {
+  .ligne label {
     font-weight: 600;
     font-size: var(--text-sm);
   }
-  input[type='text'],
-  input[type='file'] {
+  .ligne input[type='text'] {
     width: 100%;
     min-height: var(--space-7);
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-input);
     border-radius: var(--radius-sm);
-    background: var(--color-bg);
+    font: inherit;
   }
   .actions {
     display: flex;

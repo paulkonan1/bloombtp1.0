@@ -1,6 +1,6 @@
 ---
-// Mise en page de l'application interne (gestion financière), installable sur ordinateur et téléphone.
-// Les pages sont statiques : les données n'arrivent qu'après connexion, protégées par Supabase (RLS).
+// Mise en page du système interne, installable sur ordinateur et téléphone.
+// Ces pages sont rendues par le serveur, seulement pour un membre connecté (voir src/middleware.ts).
 import '@fontsource-variable/archivo';
 import '../styles/tokens.css';
 import '../styles/global.css';
@@ -8,17 +8,19 @@ import { getSite } from '../data';
 
 interface Props {
   titre: string;
-  actif: 'accueil' | 'comptabilite';
+  actif: 'accueil' | 'comptabilite' | 'photos';
 }
 const { titre, actif } = Astro.props;
+const membre = Astro.locals.membre!;
 const site = await getSite();
 const entreprise = { nom: site.nom, adresse: site.adresse, telephones: site.telephones, email: site.email };
+const LIBELLE_ROLE = { admin: 'Administrateur', comptable: 'Comptable', lecteur: 'Lecture seule' } as const;
 const liens = [
   { cle: 'accueil', href: '/admin/', libelle: 'Tableau de bord' },
   { cle: 'comptabilite', href: '/admin/comptabilite/', libelle: 'Comptabilité' },
+  // La configuration du site est réservée aux administrateurs.
+  ...(membre.role === 'admin' ? [{ cle: 'photos', href: '/admin/photos/', libelle: 'Photos du site' }] : []),
 ];
-// La gestion des photos du site n'existe qu'en local, avec « npm run dev ».
-const photos = import.meta.env.DEV;
 ---
 
 <!doctype html>
@@ -28,13 +30,13 @@ const photos = import.meta.env.DEV;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#161b31" />
-    <link rel="manifest" href="/admin/manifest.webmanifest" />
+    <link rel="manifest" href="/admin/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="apple-touch-icon" href="/admin/icone-180.png" />
+    <link rel="apple-touch-icon" href="/marque/app-180.png" />
     <meta name="apple-mobile-web-app-title" content={`Gestion ${site.nom}`} />
     <title>{titre} | Gestion {site.nom}</title>
   </head>
-  <body data-entreprise={JSON.stringify(entreprise)}>
+  <body data-entreprise={JSON.stringify(entreprise)} data-membre={JSON.stringify(membre)} data-role={membre.role}>
     <header class="tete sombre">
       <div class="conteneur tete__barre">
         <p class="label">Gestion interne · {site.nom}</p>
@@ -49,55 +51,18 @@ const photos = import.meta.env.DEV;
                 </li>
               ))
             }
-            {photos && <li><a href="/admin/photos">Photos du site</a></li>}
           </ul>
         </nav>
-        <div class="compte" data-compte hidden>
-          <span class="t-sm" data-utilisateur></span>
-          <button type="button" class="btn btn--clair btn--sm" data-deconnexion>Se déconnecter</button>
-        </div>
+        <form class="compte" method="post" action="/api/interne/deconnexion">
+          <span class="t-sm">{membre.nom} · {LIBELLE_ROLE[membre.role]}</span>
+          <button type="submit" class="btn btn--clair btn--sm">Se déconnecter</button>
+        </form>
       </div>
     </header>
 
     <main class="conteneur corps">
-      <div data-zone="chargement" class="attente" role="status">Chargement…</div>
-
-      <section data-zone="config" hidden class="boite">
-        <h1 class="t-xl">Configuration manquante</h1>
-        <p>
-          Les variables <code>PUBLIC_SUPABASE_URL</code> et <code>PUBLIC_SUPABASE_ANON_KEY</code> ne sont pas définies. Ajoutez-les au
-          fichier <code>.env.local</code> (et dans les réglages Vercel), puis relancez.
-        </p>
-      </section>
-
-      <section data-zone="connexion" hidden class="boite connexion" aria-labelledby="connexion-titre">
-        <h1 class="t-xl" id="connexion-titre">Connexion</h1>
-        <p class="attenue">Réservé au personnel de {site.nom}.</p>
-        <form data-form-connexion class="pile">
-          <div class="champ">
-            <label for="connexion-email">Adresse email</label>
-            <input id="connexion-email" name="email" type="email" autocomplete="username" required />
-          </div>
-          <div class="champ">
-            <label for="connexion-mdp">Mot de passe</label>
-            <input id="connexion-mdp" name="mot_de_passe" type="password" autocomplete="current-password" required />
-          </div>
-          <p class="erreur" data-erreur-connexion role="alert" hidden></p>
-          <button class="btn btn--accent" type="submit">Se connecter</button>
-          <p class="t-sm attenue">Mot de passe oublié : demandez à l’administrateur de le réinitialiser.</p>
-        </form>
-      </section>
-
-      <section data-zone="refus" hidden class="boite">
-        <h1 class="t-xl">Accès non autorisé</h1>
-        <p>Ce compte n’a pas accès à la gestion interne. Demandez à l’administrateur de vous ajouter.</p>
-        <button type="button" class="btn btn--contour" data-deconnexion>Se déconnecter</button>
-      </section>
-
-      <div data-zone="app" hidden>
-        <p class="etat" role="status" aria-live="polite" data-etat hidden></p>
-        <slot />
-      </div>
+      <p class="etat" role="status" aria-live="polite" data-etat hidden></p>
+      <slot />
     </main>
 
     <p class="hors-ligne" data-hors-ligne hidden role="status">Hors ligne : les données s’afficheront au retour de la connexion.</p>
@@ -147,25 +112,8 @@ const photos = import.meta.env.DEV;
     align-items: center;
     gap: var(--space-3);
   }
-  .compte[hidden] {
-    display: none;
-  }
   .corps {
     padding-block: var(--space-6) var(--space-9);
-  }
-  .attente {
-    padding-block: var(--space-8);
-    color: var(--color-text-muted);
-    text-align: center;
-  }
-  .boite {
-    max-width: 28rem;
-    margin: var(--space-6) auto;
-    padding: var(--space-6);
-    border: 1px solid var(--color-border);
-  }
-  .boite > * + * {
-    margin-top: var(--space-4);
   }
   .pile {
     display: grid;

@@ -1,4 +1,4 @@
-// Génère les icônes de l'application interne installable (public/admin) depuis l'emblème de la marque.
+// Génère les icônes de l'application interne installable (public/marque/app-*.png) depuis l'emblème de la marque.
 // À relancer seulement si l'emblème change : node scripts/icones-admin.mjs
 import sharp from 'sharp';
 
@@ -15,8 +15,8 @@ async function icone(taille, marge, sortie) {
   console.log(sortie);
 }
 
-await icone(192, 0.1, 'public/admin/icone-192.png');
-await icone(512, 0.1, 'public/admin/icone-512.png');
+await icone(192, 0.1, 'public/marque/app-192.png');
+await icone(512, 0.1, 'public/marque/app-512.png');
 // Icône « maskable » : Android peut la rogner en cercle, l'emblème reste dans la zone sûre (80 %).
-await icone(512, 0.2, 'public/admin/icone-maskable-512.png');
-await icone(180, 0.1, 'public/admin/icone-180.png');
+await icone(512, 0.2, 'public/marque/app-maskable-512.png');
+await icone(180, 0.1, 'public/marque/app-180.png');

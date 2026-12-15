@@ -1,0 +1,126 @@
+---
+// Connexion au système interne. Cette page n'est liée nulle part sur le site public et n'est pas indexée.
+// La connexion se fait côté serveur : la session est gardée dans des cookies, vérifiés à chaque page interne.
+import '@fontsource-variable/archivo';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import { getSite } from '../data';
+import { authConfiguree, membreConnecte } from '../lib/serveur/auth';
+
+export const prerender = false;
+
+const site = await getSite();
+let erreur = '';
+
+if (authConfiguree && Astro.locals.membre) return Astro.redirect('/admin/', 303);
+
+if (authConfiguree && Astro.request.method === 'POST') {
+  const supabase = Astro.locals.supabase!;
+  const champs = await Astro.request.formData().catch(() => null);
+  const email = String(champs?.get('email') ?? '').trim();
+  const motDePasse = String(champs?.get('mot_de_passe') ?? '');
+  if (!email || !motDePasse) {
+    erreur = 'Indiquez votre email et votre mot de passe.';
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({ email, password: motDePasse });
+    if (error) {
+      erreur = /rate limit|too many/i.test(error.message)
+        ? 'Trop de tentatives. Patientez quelques minutes avant de réessayer.'
+        : error.status && error.status < 500
+          ? 'Email ou mot de passe incorrect.'
+          : 'Le service de connexion ne répond pas. Réessayez dans un instant.';
+    } else if (await membreConnecte(supabase)) {
+      return Astro.redirect('/admin/', 303);
+    } else {
+      await supabase.auth.signOut();
+      erreur = 'Ce compte n’a pas accès au système interne. Demandez à l’administrateur de vous ajouter.';
+    }
+  }
+  Astro.response.status = erreur ? 401 : 200;
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#161b31" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Connexion | {site.nom}</title>
+  </head>
+  <body>
+    <main class="page">
+      <form method="post" class="boite" aria-labelledby="titre">
+        <img src="/marque/logo-480.png" alt={site.nom} width="72" height="75" />
+        <h1 class="t-xl" id="titre">Espace interne</h1>
+        <p class="attenue t-sm">Réservé au personnel de {site.nom}.</p>
+        {
+          !authConfiguree && (
+            <p class="erreur" role="alert">
+              Configuration manquante : ajoutez PUBLIC_SUPABASE_URL et PUBLIC_SUPABASE_ANON_KEY, puis relancez.
+            </p>
+          )
+        }
+        <div class="champ">
+          <label for="email">Adresse email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required autofocus />
+        </div>
+        <div class="champ">
+          <label for="mdp">Mot de passe</label>
+          <input id="mdp" name="mot_de_passe" type="password" autocomplete="current-password" required />
+        </div>
+        {erreur && <p class="erreur" role="alert">{erreur}</p>}
+        <button class="btn btn--accent" type="submit" disabled={!authConfiguree}>Se connecter</button>
+        <p class="t-sm attenue">Mot de passe oublié : demandez à l’administrateur de le réinitialiser.</p>
+      </form>
+    </main>
+  </body>
+</html>
+
+<style>
+  .page {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+    background: var(--color-surface);
+  }
+  .boite {
+    width: min(26rem, 100%);
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-pop);
+  }
+  .boite > * {
+    margin: 0;
+  }
+  img {
+    height: auto;
+  }
+  .champ {
+    display: grid;
+    gap: var(--space-2);
+  }
+  label {
+    font-weight: 600;
+    font-size: var(--text-sm);
+  }
+  input {
+    width: 100%;
+    min-height: var(--space-7);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-sm);
+    font: inherit;
+  }
+  .erreur {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+</style>

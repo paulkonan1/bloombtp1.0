@@ -1,7 +1,9 @@
 // Gestion financière : accès Supabase depuis le navigateur.
+// La session vient des cookies posés à la connexion (page /espace-interne, côté serveur).
 // La clé « anon » est publique par nature ; la sécurité repose sur la connexion et les règles RLS
 // (supabase/migrations/0002_finance.sql). La clé « service_role » n'est jamais utilisée ici.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type TypeBon = 'entree' | 'sortie';
 export type ModePaiement = 'especes' | 'cheque' | 'virement' | 'mobile_money';
@@ -41,7 +43,7 @@ export const configure = Boolean(url && cle);
 let instance: SupabaseClient | null = null;
 export function supabase(): SupabaseClient {
   if (!configure) throw new Error('Supabase n’est pas configuré.');
-  instance ??= createClient(url!, cle!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'bloom-gestion' } });
+  instance ??= createBrowserClient(url!, cle!, { cookieOptions: { secure: location.protocol === 'https:', sameSite: 'lax', path: '/' } });
   return instance;
 }
 

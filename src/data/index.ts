@@ -2,7 +2,7 @@
 // autre source. Les écrans n'importent que ce fichier.
 import { activites as activitesBrutes, produits as produitsBruts } from './activites';
 import { actualites as actualitesBrutes, jalons, pages as pagesBrutes } from './editorial';
-import manifeste from './photos.json';
+import { chargerPhotos } from './photos-source';
 import { realisations as realisationsBrutes } from './realisations';
 import { site } from './site';
 import type {
@@ -12,9 +12,9 @@ import type {
 export type * from './types';
 
 // --- Photos ---------------------------------------------------------------
-// photos.json est écrit par la page d'administration (/admin/photos). Chaque clé désigne un emplacement
-// du site ; la valeur est une photo, ou une liste de photos pour une galerie.
-const photos = manifeste as Record<string, Photo | Photo[]>;
+// Gérées en ligne depuis /admin/photos (Supabase), lues une fois à la construction du site.
+// Chaque clé désigne un emplacement du site ; la valeur est une photo, ou une liste pour une galerie.
+const photos = await chargerPhotos();
 
 export function getPhoto(cle: string): Photo | undefined {
   const p = photos[cle];

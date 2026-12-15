@@ -1,5 +1,8 @@
 ---
 import Admin from '../../layouts/Admin.astro';
+
+// Rendue par le serveur, seulement pour un membre connecté (src/middleware.ts).
+export const prerender = false;
 ---
 
 <Admin titre="Tableau de bord" actif="accueil">
