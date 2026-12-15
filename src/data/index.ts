@@ -12,7 +12,7 @@ import type {
 export type * from './types';
 
 // --- Photos ---------------------------------------------------------------
-// photos.json est écrit par la page d'administration (/admin). Chaque clé désigne un emplacement
+// photos.json est écrit par la page d'administration (/admin/photos). Chaque clé désigne un emplacement
 // du site ; la valeur est une photo, ou une liste de photos pour une galerie.
 const photos = manifeste as Record<string, Photo | Photo[]>;
 

@@ -1,0 +1,759 @@
+---
+import Admin from '../../layouts/Admin.astro';
+
+const categories = [
+  'Achat de matériaux',
+  'Main-d’œuvre et salaires',
+  'Transport',
+  'Carburant',
+  'Location d’engins',
+  'Sous-traitance',
+  'Frais administratifs',
+  'Fournitures de bureau',
+  'Avance sur salaire',
+  'Règlement client',
+  'Vente de terrain',
+  'Apport en caisse',
+  'Retrait bancaire',
+  'Autre',
+];
+---
+
+<Admin titre="Comptabilité" actif="comptabilite">
+  <div class="entete">
+    <h1 class="t-2xl">Comptabilité · bons de caisse</h1>
+    <div class="boutons">
+      <button type="button" class="btn btn--sm" data-nouveau="entree" data-ecriture>+ Bon d’entrée</button>
+      <button type="button" class="btn btn--accent btn--sm" data-nouveau="sortie" data-ecriture>+ Bon de sortie</button>
+    </div>
+  </div>
+
+  <form class="filtres" data-filtres aria-label="Filtres">
+    <div class="champ">
+      <label for="f-du">Du mois</label>
+      <input id="f-du" name="du" type="month" required />
+    </div>
+    <div class="champ">
+      <label for="f-au">Au mois</label>
+      <input id="f-au" name="au" type="month" required />
+    </div>
+    <div class="champ">
+      <label for="f-type">Type</label>
+      <select id="f-type" name="type">
+        <option value="">Entrées et sorties</option>
+        <option value="entree">Entrées seulement</option>
+        <option value="sortie">Sorties seulement</option>
+      </select>
+    </div>
+    <div class="champ recherche">
+      <label for="f-q">Rechercher</label>
+      <input id="f-q" name="q" type="search" placeholder="N°, tiers, motif, chantier…" />
+    </div>
+    <div class="raccourcis-mois">
+      <button type="button" class="btn btn--contour btn--sm" data-raccourci="precedent">Mois précédent</button>
+      <button type="button" class="btn btn--contour btn--sm" data-raccourci="courant">Ce mois</button>
+      <button type="button" class="btn btn--contour btn--sm" data-raccourci="annee">Cette année</button>
+    </div>
+  </form>
+
+  <dl class="cartes resume">
+    <div class="carte"><dt>Solde reporté</dt><dd data-r="report">…</dd></div>
+    <div class="carte carte--entree"><dt>Entrées</dt><dd data-r="entrees">…</dd></div>
+    <div class="carte carte--sortie"><dt>Sorties</dt><dd data-r="sorties">…</dd></div>
+    <div class="carte carte--solde"><dt data-r="libelle-final">Solde en fin de période</dt><dd data-r="final">…</dd></div>
+  </dl>
+
+  <div class="barre-liste">
+    <p class="t-sm attenue" data-compte-bons></p>
+    <button type="button" class="btn btn--contour btn--sm" data-export>Exporter en PDF</button>
+  </div>
+
+  <div class="tableau-cadre">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">N°</th>
+          <th scope="col">Type</th>
+          <th scope="col">Tiers</th>
+          <th scope="col">Motif</th>
+          <th scope="col">Chantier</th>
+          <th scope="col" class="nombre">Montant</th>
+          <th scope="col"><span class="visuellement-cache">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody data-lignes></tbody>
+    </table>
+    <p class="vide attenue" data-vide hidden>Aucun bon ne correspond à ces filtres.</p>
+  </div>
+
+  <dialog class="fenetre" data-fenetre-bon aria-labelledby="bon-titre">
+    <form method="dialog" class="pile" data-form-bon novalidate>
+      <h2 class="t-xl" id="bon-titre" data-titre-bon>Nouveau bon</h2>
+      <fieldset class="champ type-bon" data-type-bon>
+        <legend>Type de bon de caisse</legend>
+        <label class="choix"><input type="radio" name="type" value="entree" required /> Entrée</label>
+        <label class="choix"><input type="radio" name="type" value="sortie" required /> Sortie</label>
+      </fieldset>
+      <div class="deux">
+        <div class="champ">
+          <label for="b-date">Date</label>
+          <input id="b-date" name="date_operation" type="date" required />
+        </div>
+        <div class="champ">
+          <label for="b-montant">Montant FCFA</label>
+          <input id="b-montant" name="montant" type="number" inputmode="numeric" min="1" step="1" required />
+        </div>
+      </div>
+      <p class="aide" data-lettres aria-live="polite"></p>
+      <div class="champ">
+        <label for="b-tiers" data-libelle-tiers>Bénéficiaire</label>
+        <input id="b-tiers" name="tiers" type="text" maxlength="160" required list="liste-tiers" autocomplete="off" />
+        <datalist id="liste-tiers"></datalist>
+      </div>
+      <div class="champ">
+        <label for="b-motif">Motif</label>
+        <textarea id="b-motif" name="motif" maxlength="500" required></textarea>
+      </div>
+      <div class="deux">
+        <div class="champ">
+          <label for="b-categorie">Catégorie</label>
+          <input id="b-categorie" name="categorie" type="text" maxlength="80" list="liste-categories" autocomplete="off" />
+          <datalist id="liste-categories">{categories.map((c) => <option value={c} />)}</datalist>
+        </div>
+        <div class="champ">
+          <label for="b-chantier">Chantier</label>
+          <input id="b-chantier" name="chantier" type="text" maxlength="120" list="liste-chantiers" autocomplete="off" placeholder="Facultatif" />
+          <datalist id="liste-chantiers"></datalist>
+        </div>
+      </div>
+      <div class="deux">
+        <div class="champ">
+          <label for="b-mode">Mode de paiement</label>
+          <select id="b-mode" name="mode_paiement">
+            <option value="especes">Espèces</option>
+            <option value="cheque">Chèque</option>
+            <option value="virement">Virement</option>
+            <option value="mobile_money">Mobile money</option>
+          </select>
+        </div>
+        <div class="champ">
+          <label for="b-ref">Référence</label>
+          <input id="b-ref" name="reference" type="text" maxlength="120" placeholder="N° chèque…" />
+        </div>
+      </div>
+      <p class="erreur" data-erreur-bon role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="btn btn--accent" value="enregistrer" data-enregistrer>Enregistrer</button>
+        <button type="button" class="btn btn--contour" data-fermer>Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="fenetre" data-fenetre-annulation aria-labelledby="annul-titre">
+    <form method="dialog" class="pile" data-form-annulation novalidate>
+      <h2 class="t-xl" id="annul-titre">Annuler le bon <span data-numero-annule></span></h2>
+      <p>Le bon reste dans l’historique, marqué « annulé », et ne compte plus dans les totaux. Cette action est définitive.</p>
+      <div class="champ">
+        <label for="a-motif">Motif de l’annulation</label>
+        <textarea id="a-motif" name="motif" maxlength="500" required></textarea>
+      </div>
+      <p class="erreur" data-erreur-annulation role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="btn btn--danger" value="annuler">Annuler le bon</button>
+        <button type="button" class="btn btn--contour" data-fermer>Retour</button>
+      </div>
+    </form>
+  </dialog>
+</Admin>
+
+<script>
+  import { annulerBon, creerBon, lireBons, messageErreur, modifierBon, peutEcrire, soldeAvant, type Bon, type Membre, type SaisieBon, type TypeBon } from '../../lib/finance/client';
+  import { aujourdhui, bornes, dateCourte, fcfa, libellePeriode, LIBELLE_TYPE, moisCourant, montantEnLettres } from '../../lib/finance/format';
+  import { annoncer, entreprise, ouvrir } from '../../lib/finance/garde';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const filtres = $<HTMLFormElement>('[data-filtres]');
+  const champ = <T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(f: HTMLFormElement, nom: string) => f.elements.namedItem(nom) as T;
+
+  let membre: Membre;
+  let bons: Bon[] = [];
+  let report = 0;
+  let periode = { du: moisCourant(), au: moisCourant() };
+
+  // ——— Filtres : gardés dans l'adresse, pour revenir au même endroit et partager un lien.
+  function lireAdresse() {
+    const p = new URLSearchParams(location.search);
+    const valide = (v: string | null) => (v && /^\d{4}-\d{2}$/.test(v) ? v : null);
+    const du = valide(p.get('du')) ?? moisCourant();
+    const au = valide(p.get('au')) ?? du;
+    champ<HTMLInputElement>(filtres, 'du').value = du <= au ? du : au;
+    champ<HTMLInputElement>(filtres, 'au').value = du <= au ? au : du;
+    champ<HTMLSelectElement>(filtres, 'type').value = p.get('type') === 'entree' || p.get('type') === 'sortie' ? p.get('type')! : '';
+    champ<HTMLInputElement>(filtres, 'q').value = p.get('q') ?? '';
+  }
+
+  function ecrireAdresse() {
+    const p = new URLSearchParams();
+    for (const nom of ['du', 'au', 'type', 'q']) {
+      const v = champ<HTMLInputElement>(filtres, nom).value.trim();
+      if (v) p.set(nom, v);
+    }
+    history.replaceState(null, '', `${location.pathname}?${p}`);
+  }
+
+  const normaliser = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  function bonsFiltres(): Bon[] {
+    const type = champ<HTMLSelectElement>(filtres, 'type').value;
+    const q = normaliser(champ<HTMLInputElement>(filtres, 'q').value.trim());
+    return bons.filter(
+      (b) => (!type || b.type === type) && (!q || normaliser([b.numero, b.tiers, b.motif, b.chantier ?? '', b.categorie ?? '', b.reference ?? ''].join(' ')).includes(q)),
+    );
+  }
+
+  function descriptionFiltre(): string | null {
+    const type = champ<HTMLSelectElement>(filtres, 'type').value as TypeBon | '';
+    const q = champ<HTMLInputElement>(filtres, 'q').value.trim();
+    const parties = [type ? `${LIBELLE_TYPE[type]}s seulement` : '', q ? `recherche « ${q} »` : ''].filter(Boolean);
+    return parties.length ? parties.join(', ') : null;
+  }
+
+  // ——— Chargement de la période.
+  async function charger() {
+    let du = champ<HTMLInputElement>(filtres, 'du').value || moisCourant();
+    let au = champ<HTMLInputElement>(filtres, 'au').value || du;
+    if (au < du) [du, au] = [au, du];
+    periode = { du, au };
+    ecrireAdresse();
+    $('[data-compte-bons]').textContent = 'Chargement…';
+    try {
+      const { debut, fin } = bornes(du, au);
+      [bons, report] = await Promise.all([lireBons(debut, fin), soldeAvant(debut)]);
+      remplirSuggestions();
+      afficher();
+    } catch (e) {
+      $('[data-compte-bons]').textContent = '';
+      annoncer(messageErreur(e), true);
+    }
+  }
+
+  function afficher() {
+    const valides = bons.filter((b) => b.statut === 'valide');
+    const entrees = valides.filter((b) => b.type === 'entree').reduce((s, b) => s + b.montant, 0);
+    const sorties = valides.filter((b) => b.type === 'sortie').reduce((s, b) => s + b.montant, 0);
+    $('[data-r="report"]').textContent = fcfa(report);
+    $('[data-r="entrees"]').textContent = fcfa(entrees);
+    $('[data-r="sorties"]').textContent = fcfa(sorties);
+    $('[data-r="final"]').textContent = fcfa(report + entrees - sorties);
+
+    const liste = bonsFiltres().slice().reverse();
+    const filtre = descriptionFiltre();
+    $('[data-compte-bons]').textContent =
+      `${libellePeriode(periode.du, periode.au)} : ${liste.length} bon${liste.length > 1 ? 's' : ''}` + (filtre ? ` (${filtre})` : '');
+    $('[data-vide]').hidden = liste.length > 0;
+
+    const ecriture = peutEcrire(membre);
+    $('[data-lignes]').replaceChildren(
+      ...liste.map((b) => {
+        const tr = document.createElement('tr');
+        const annule = b.statut === 'annule';
+        if (annule) tr.className = 'annule';
+        const cellule = (texte: string, classe = '', libelle = '') => {
+          const td = document.createElement('td');
+          td.textContent = texte;
+          if (classe) td.className = classe;
+          if (libelle) td.dataset.libelle = libelle;
+          return td;
+        };
+        const pastille = document.createElement('td');
+        pastille.dataset.libelle = 'Type';
+        const span = document.createElement('span');
+        span.className = `pastille pastille--${annule ? 'annule' : b.type}`;
+        span.textContent = annule ? 'Annulé' : LIBELLE_TYPE[b.type];
+        if (annule && b.motif_annulation) span.title = `Motif : ${b.motif_annulation}`;
+        pastille.append(span);
+
+        const actions = document.createElement('td');
+        actions.className = 'actions-ligne';
+        const bouton = (libelle: string, action: string, titre: string) => {
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'btn btn--contour btn--sm';
+          x.textContent = libelle;
+          x.dataset.action = action;
+          x.dataset.id = b.id;
+          x.setAttribute('aria-label', `${titre} ${b.numero}`);
+          return x;
+        };
+        actions.append(bouton('PDF', 'pdf', 'Télécharger le PDF du bon'));
+        if (ecriture && !annule) actions.append(bouton('Modifier', 'modifier', 'Modifier le bon'), bouton('Annuler', 'annuler', 'Annuler le bon'));
+
+        tr.append(
+          cellule(dateCourte(b.date_operation), '', 'Date'),
+          cellule(b.numero, 'numero', 'N°'),
+          pastille,
+          cellule(b.tiers, 'fort', b.type === 'sortie' ? 'Bénéficiaire' : 'Remis par'),
+          cellule(b.motif + (annule && b.motif_annulation ? ` — annulé : ${b.motif_annulation}` : ''), 'motif', 'Motif'),
+          cellule(b.chantier ?? '', '', 'Chantier'),
+          cellule(`${b.type === 'entree' ? '+' : '-'} ${fcfa(b.montant)}`, `nombre ${annule ? '' : b.type === 'entree' ? 'plus' : 'moins'}`, 'Montant'),
+          actions,
+        );
+        return tr;
+      }),
+    );
+  }
+
+  function remplirSuggestions() {
+    const unique = (v: (string | null)[]) => [...new Set(v.filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, 'fr'));
+    const options = (id: string, valeurs: string[]) =>
+      $(id).replaceChildren(
+        ...valeurs.map((v) => {
+          const o = document.createElement('option');
+          o.value = v;
+          return o;
+        }),
+      );
+    options('#liste-chantiers', unique(bons.map((b) => b.chantier)));
+    options('#liste-tiers', unique(bons.map((b) => b.tiers)));
+  }
+
+  // ——— PDF (chargé à la demande).
+  async function telecharger(b: Bon) {
+    try {
+      const { pdfBon } = await import('../../lib/finance/pdf');
+      await pdfBon(b, entreprise());
+    } catch (e) {
+      annoncer(`Le PDF n’a pas pu être créé : ${messageErreur(e)}`, true);
+    }
+  }
+
+  $('[data-export]').addEventListener('click', async (e) => {
+    const bouton = e.currentTarget as HTMLButtonElement;
+    bouton.disabled = true;
+    try {
+      const { pdfJournal } = await import('../../lib/finance/pdf');
+      await pdfJournal(bonsFiltres(), report, libellePeriode(periode.du, periode.au), entreprise(), descriptionFiltre());
+    } catch (x) {
+      annoncer(`Le PDF n’a pas pu être créé : ${messageErreur(x)}`, true);
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+
+  // ——— Saisie et modification d'un bon.
+  const fenetreBon = $<HTMLDialogElement>('[data-fenetre-bon]');
+  const formBon = $<HTMLFormElement>('[data-form-bon]');
+  const erreurBon = $('[data-erreur-bon]');
+  let enEdition: Bon | null = null;
+
+  function majType() {
+    const type = (formBon.querySelector<HTMLInputElement>('input[name="type"]:checked')?.value ?? 'sortie') as TypeBon;
+    $('[data-libelle-tiers]').textContent = type === 'sortie' ? 'Bénéficiaire (à qui l’argent est remis)' : 'Remis par (personne ou client qui verse)';
+    $('[data-titre-bon]').textContent = enEdition ? `Modifier le bon ${enEdition.numero}` : type === 'sortie' ? 'Nouveau bon de sortie de caisse' : 'Nouveau bon d’entrée de caisse';
+  }
+
+  function majLettres() {
+    const n = Number(champ<HTMLInputElement>(formBon, 'montant').value);
+    $('[data-lettres]').textContent = Number.isInteger(n) && n > 0 ? `${montantEnLettres(n)}.` : '';
+  }
+
+  function ouvrirSaisie(type: TypeBon, bon: Bon | null = null) {
+    enEdition = bon;
+    formBon.reset();
+    erreurBon.hidden = true;
+    const radios = formBon.querySelectorAll<HTMLInputElement>('input[name="type"]');
+    radios.forEach((r) => {
+      r.checked = r.value === (bon?.type ?? type);
+      r.disabled = Boolean(bon);
+    });
+    champ<HTMLInputElement>(formBon, 'date_operation').value = bon?.date_operation ?? aujourdhui();
+    champ<HTMLInputElement>(formBon, 'montant').value = bon ? String(bon.montant) : '';
+    champ<HTMLInputElement>(formBon, 'tiers').value = bon?.tiers ?? '';
+    champ<HTMLTextAreaElement>(formBon, 'motif').value = bon?.motif ?? '';
+    champ<HTMLInputElement>(formBon, 'categorie').value = bon?.categorie ?? '';
+    champ<HTMLInputElement>(formBon, 'chantier').value = bon?.chantier ?? '';
+    champ<HTMLSelectElement>(formBon, 'mode_paiement').value = bon?.mode_paiement ?? 'especes';
+    champ<HTMLInputElement>(formBon, 'reference').value = bon?.reference ?? '';
+    majType();
+    majLettres();
+    fenetreBon.showModal();
+    champ<HTMLInputElement>(formBon, bon ? 'montant' : 'montant').focus();
+  }
+
+  formBon.addEventListener('change', (e) => {
+    if ((e.target as HTMLInputElement).name === 'type') majType();
+  });
+  champ<HTMLInputElement>(formBon, 'montant').addEventListener('input', majLettres);
+
+  function lireSaisie(): SaisieBon | string {
+    const texte = (nom: string) => champ<HTMLInputElement>(formBon, nom).value.trim();
+    const type = formBon.querySelector<HTMLInputElement>('input[name="type"]:checked')?.value as TypeBon | undefined;
+    const montant = Number(texte('montant'));
+    if (!type) return 'Choisissez le type de bon : entrée ou sortie.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(texte('date_operation'))) return 'Indiquez la date de l’opération.';
+    if (!Number.isInteger(montant) || montant <= 0) return 'Le montant doit être un nombre entier de francs CFA, supérieur à zéro.';
+    if (!texte('tiers')) return type === 'sortie' ? 'Indiquez le bénéficiaire.' : 'Indiquez qui remet l’argent.';
+    if (!texte('motif')) return 'Indiquez le motif.';
+    if (enEdition && texte('date_operation').slice(0, 4) !== enEdition.date_operation.slice(0, 4))
+      return `La date doit rester en ${enEdition.date_operation.slice(0, 4)}, l’année du numéro ${enEdition.numero}. Sinon, annulez ce bon et créez-en un nouveau.`;
+    return {
+      type,
+      date_operation: texte('date_operation'),
+      montant,
+      tiers: texte('tiers'),
+      motif: texte('motif'),
+      categorie: texte('categorie') || null,
+      chantier: texte('chantier') || null,
+      mode_paiement: champ<HTMLSelectElement>(formBon, 'mode_paiement').value as SaisieBon['mode_paiement'],
+      reference: texte('reference') || null,
+    };
+  }
+
+  formBon.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const saisie = lireSaisie();
+    if (typeof saisie === 'string') {
+      erreurBon.textContent = saisie;
+      erreurBon.hidden = false;
+      return;
+    }
+    const bouton = $<HTMLButtonElement>('[data-enregistrer]');
+    bouton.disabled = true;
+    bouton.setAttribute('aria-busy', 'true');
+    erreurBon.hidden = true;
+    try {
+      const { type: _type, ...modif } = saisie;
+      const bon = enEdition ? await modifierBon(enEdition.id, modif) : await creerBon(saisie);
+      fenetreBon.close();
+      annoncer(`Bon ${bon.numero} ${enEdition ? 'modifié' : 'enregistré'}.`, false, { libelle: 'Télécharger le PDF', faire: () => telecharger(bon) });
+      await charger();
+    } catch (x) {
+      erreurBon.textContent = messageErreur(x);
+      erreurBon.hidden = false;
+    } finally {
+      bouton.disabled = false;
+      bouton.removeAttribute('aria-busy');
+    }
+  });
+
+  // ——— Annulation.
+  const fenetreAnnul = $<HTMLDialogElement>('[data-fenetre-annulation]');
+  const formAnnul = $<HTMLFormElement>('[data-form-annulation]');
+  const erreurAnnul = $('[data-erreur-annulation]');
+  let aAnnuler: Bon | null = null;
+
+  formAnnul.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const motif = champ<HTMLTextAreaElement>(formAnnul, 'motif').value.trim();
+    if (!motif || !aAnnuler) {
+      erreurAnnul.textContent = 'Indiquez le motif de l’annulation.';
+      erreurAnnul.hidden = false;
+      return;
+    }
+    try {
+      const bon = await annulerBon(aAnnuler.id, motif);
+      fenetreAnnul.close();
+      annoncer(`Bon ${bon.numero} annulé.`);
+      await charger();
+    } catch (x) {
+      erreurAnnul.textContent = messageErreur(x);
+      erreurAnnul.hidden = false;
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-fermer]').forEach((b) => b.addEventListener('click', () => b.closest('dialog')!.close()));
+
+  // ——— Actions de la liste.
+  $('[data-lignes]').addEventListener('click', (e) => {
+    const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+    const bon = bons.find((b) => b.id === bouton?.dataset.id);
+    if (!bouton || !bon) return;
+    if (bouton.dataset.action === 'pdf') telecharger(bon);
+    if (bouton.dataset.action === 'modifier') ouvrirSaisie(bon.type, bon);
+    if (bouton.dataset.action === 'annuler') {
+      aAnnuler = bon;
+      formAnnul.reset();
+      erreurAnnul.hidden = true;
+      $('[data-numero-annule]').textContent = bon.numero;
+      fenetreAnnul.showModal();
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-nouveau]').forEach((b) => b.addEventListener('click', () => ouvrirSaisie(b.dataset.nouveau as TypeBon)));
+
+  // ——— Filtres.
+  let minuterie = 0;
+  filtres.addEventListener('submit', (e) => e.preventDefault());
+  filtres.addEventListener('input', (e) => {
+    const nom = (e.target as HTMLInputElement).name;
+    if (nom === 'du' || nom === 'au') return;
+    clearTimeout(minuterie);
+    minuterie = window.setTimeout(() => {
+      ecrireAdresse();
+      afficher();
+    }, 150);
+  });
+  filtres.addEventListener('change', (e) => {
+    const nom = (e.target as HTMLInputElement).name;
+    if (nom === 'du' || nom === 'au') charger();
+  });
+  filtres.querySelectorAll<HTMLButtonElement>('[data-raccourci]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const maintenant = new Date();
+      let du = moisCourant(maintenant);
+      let au = du;
+      if (b.dataset.raccourci === 'precedent') du = au = moisCourant(new Date(maintenant.getFullYear(), maintenant.getMonth() - 1, 1));
+      if (b.dataset.raccourci === 'annee') {
+        du = `${maintenant.getFullYear()}-01`;
+        au = `${maintenant.getFullYear()}-12`;
+      }
+      champ<HTMLInputElement>(filtres, 'du').value = du;
+      champ<HTMLInputElement>(filtres, 'au').value = au;
+      charger();
+    }),
+  );
+
+  async function demarrer() {
+    membre = await ouvrir();
+    lireAdresse();
+    await charger();
+    // Raccourci depuis le tableau de bord : /admin/comptabilite/?nouveau=sortie
+    const nouveau = new URLSearchParams(location.search).get('nouveau');
+    if (peutEcrire(membre) && (nouveau === 'entree' || nouveau === 'sortie')) ouvrirSaisie(nouveau);
+  }
+  demarrer();
+</script>
+
+<style>
+  .entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+  .boutons,
+  .raccourcis-mois,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .filtres {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+    align-items: end;
+    margin-bottom: var(--space-5);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+  }
+  .recherche {
+    grid-column: span 2;
+  }
+  .raccourcis-mois {
+    grid-column: 1 / -1;
+  }
+  .barre-liste {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block: var(--space-6) var(--space-3);
+  }
+  .tableau-cadre {
+    overflow-x: auto;
+  }
+  .tableau {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .tableau th {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 2px solid var(--color-ink);
+    white-space: nowrap;
+  }
+  .tableau th.nombre {
+    text-align: right;
+  }
+  .tableau :global(td) {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  .tableau :global(.nombre) {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tableau :global(.numero) {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tableau :global(.fort) {
+    font-weight: 600;
+  }
+  .tableau :global(.motif) {
+    max-width: 22rem;
+  }
+  .tableau :global(tr.annule td) {
+    color: var(--color-text-muted);
+  }
+  .tableau :global(tr.annule .nombre) {
+    text-decoration: line-through;
+  }
+  .tableau :global(.actions-ligne) {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: flex-end;
+  }
+  .vide {
+    padding: var(--space-6);
+    text-align: center;
+  }
+  .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .fenetre {
+    width: min(40rem, calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-4));
+    margin: auto;
+    padding: var(--space-6);
+    border: 0;
+    box-shadow: var(--shadow-pop);
+  }
+  .fenetre::backdrop {
+    background: rgb(22 27 49 / 0.55);
+  }
+  /* Formulaire de bon : champs par paires, aussi sur téléphone. */
+  .deux {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .type-bon {
+    border: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+  }
+  .type-bon legend {
+    width: 100%;
+    margin-bottom: var(--space-2);
+  }
+  .choix {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 400 !important;
+    font-size: var(--text-base) !important;
+  }
+  .choix input {
+    width: 1.1rem;
+    height: 1.1rem;
+    min-height: 0 !important;
+  }
+  :global(.btn--danger) {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: var(--color-on-accent);
+  }
+  @media (min-width: 640px) {
+    .deux {
+      gap: var(--space-4);
+    }
+  }
+  @media (min-width: 900px) {
+    .filtres {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .fenetre {
+      padding: var(--space-5) var(--space-4);
+    }
+    .filtres {
+      padding: var(--space-3);
+    }
+    .champ input,
+    .champ select {
+      min-width: 0;
+      padding-inline: var(--space-2);
+    }
+    .filtres .champ:has(select),
+    .recherche {
+      grid-column: 1 / -1;
+    }
+    .fenetre .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fenetre .actions .btn {
+      padding-inline: var(--space-2);
+    }
+    .raccourcis-mois {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .raccourcis-mois .btn {
+      padding-inline: var(--space-1);
+      letter-spacing: 0.04em;
+      font-size: var(--text-xs);
+    }
+  }
+  /* Téléphone : chaque bon devient une fiche. */
+  @media (max-width: 760px) {
+    .recherche {
+      grid-column: 1 / -1;
+    }
+    .tableau thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .tableau,
+    .tableau tbody,
+    .tableau :global(tr),
+    .tableau :global(td) {
+      display: block;
+    }
+    .tableau :global(tr) {
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .tableau :global(td) {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-1) 0;
+      border: 0;
+      text-align: right;
+    }
+    .tableau :global(td[data-libelle])::before {
+      content: attr(data-libelle);
+      color: var(--color-text-muted);
+      font-weight: 600;
+      text-align: left;
+    }
+    .tableau :global(td:empty) {
+      display: none;
+    }
+    .tableau :global(.actions-ligne) {
+      justify-content: flex-start;
+      padding-top: var(--space-2);
+    }
+  }
+</style>

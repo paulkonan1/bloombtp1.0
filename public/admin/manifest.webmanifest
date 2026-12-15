@@ -1,0 +1,22 @@
+{
+  "name": "Gestion BLOOM BTP",
+  "short_name": "Gestion BLOOM",
+  "description": "Gestion financière interne de BLOOM BTP : bons d'entrée et de sortie de caisse.",
+  "lang": "fr",
+  "id": "/admin/",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#161b31",
+  "icons": [
+    { "src": "/admin/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nouveau bon de sortie", "url": "/admin/comptabilite/?nouveau=sortie" },
+    { "name": "Nouveau bon d'entrée", "url": "/admin/comptabilite/?nouveau=entree" },
+    { "name": "Comptabilité", "url": "/admin/comptabilite/" }
+  ]
+}

@@ -1,321 +1,127 @@
 ---
-import '@fontsource-variable/archivo';
-import '../../styles/tokens.css';
-import '../../styles/global.css';
-import { getEmplacements, getSite } from '../../data';
-import { lireManifeste } from '../../lib/serveur/photos';
-
-export const prerender = false;
-
-// L'administration n'existe que sur l'ordinateur du propriétaire, avec « npm run dev ».
-const hote = Astro.url.hostname;
-if (!import.meta.env.DEV || (hote !== 'localhost' && hote !== '127.0.0.1')) {
-  return new Response(null, { status: 404 });
-}
-
-const site = await getSite();
-const manifeste = await lireManifeste();
-const groupes = getEmplacements().filter((g) => g.items.length);
-const photosDe = (cle: string) => {
-  const v = manifeste[cle];
-  return !v ? [] : Array.isArray(v) ? v : [v];
-};
-const tous = groupes.flatMap((g) => g.items);
-const remplis = tous.filter((e) => photosDe(e.cle).length).length;
-const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+import Admin from '../../layouts/Admin.astro';
 ---
 
-<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>Photos du site | Administration {site.nom}</title>
-  </head>
-  <body>
-    <header class="tete sombre">
-      <div class="conteneur tete__barre">
-        <p class="label">Administration · {site.nom}</p>
-        <a class="lien-fleche" href="/">Voir le site</a>
-      </div>
-    </header>
+<Admin titre="Tableau de bord" actif="accueil">
+  <div class="entete">
+    <div>
+      <h1 class="t-2xl">Tableau de bord</h1>
+      <p class="attenue" data-mois></p>
+    </div>
+    <div class="raccourcis" data-ecriture>
+      <a class="btn btn--sm" href="/admin/comptabilite/?nouveau=entree">+ Bon d’entrée</a>
+      <a class="btn btn--accent btn--sm" href="/admin/comptabilite/?nouveau=sortie">+ Bon de sortie</a>
+    </div>
+  </div>
 
-    <main class="conteneur corps">
-      <h1 class="t-2xl">Photos du site</h1>
-      <p class="t-md attenue intro">
-        Choisissez une photo pour chaque emplacement. Elle apparaît sur le site dès l’enregistrement.
-        <strong>{remplis} emplacement{remplis > 1 ? 's' : ''} sur {tous.length}</strong> {remplis > 1 ? 'ont' : 'a'} une photo.
-      </p>
+  <dl class="cartes">
+    <div class="carte carte--solde"><dt>Solde de caisse à ce jour</dt><dd data-solde>…</dd></div>
+    <div class="carte carte--entree"><dt>Entrées du mois</dt><dd data-entrees>…</dd></div>
+    <div class="carte carte--sortie"><dt>Sorties du mois</dt><dd data-sorties>…</dd></div>
+    <div class="carte"><dt>Bons du mois</dt><dd data-nombre>…</dd></div>
+  </dl>
 
-      <ul class="regles">
-        <li>Uniquement de vraies photographies : pas d’image générée par ordinateur.</li>
-        <li>Uniquement des photos dont vous avez les droits, et l’accord des personnes reconnaissables.</li>
-        <li>Largeur d’au moins 800 px ; l’idéal est 2 000 px ou plus, en paysage. La photo est réduite et allégée automatiquement.</li>
-        <li>La position GPS et les autres données cachées de l’appareil sont retirées à l’enregistrement.</li>
-      </ul>
+  <section class="recents" aria-labelledby="recents-titre">
+    <div class="entete">
+      <h2 class="t-lg" id="recents-titre">Derniers bons du mois</h2>
+      <a class="lien-fleche" href="/admin/comptabilite/">Toute la comptabilité</a>
+    </div>
+    <ul class="liste" data-recents></ul>
+    <p class="attenue" data-vide hidden>Aucun bon ce mois-ci.</p>
+  </section>
+</Admin>
 
-      <p class="etat" role="status" aria-live="polite" data-etat hidden></p>
+<script>
+  import { lireBons, messageErreur, soldeAvant } from '../../lib/finance/client';
+  import { aujourdhui, bornes, dateCourte, fcfa, moisCourant, nomMois } from '../../lib/finance/format';
+  import { annoncer, ouvrir } from '../../lib/finance/garde';
 
-      <nav class="sommaire" aria-label="Aller à une rubrique">
-        <ul>
-          {groupes.map((g) => <li><a href={`#${ancre(g.titre)}`}>{g.titre}</a></li>)}
-        </ul>
-      </nav>
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
-      {
-        groupes.map((g) => (
-          <section class="groupe" id={ancre(g.titre)} aria-labelledby={`${ancre(g.titre)}-t`}>
-            <h2 class="t-xl" id={`${ancre(g.titre)}-t`}>{g.titre}</h2>
-            <ul class="emplacements">
-              {g.items.map((e) => {
-                const photos = photosDe(e.cle);
-                const id = e.cle.replace(/[^a-z0-9]+/gi, '-');
-                return (
-                  <li class="emplacement">
-                    <div class="emplacement__tete">
-                      <h3 class="t-lg">{e.libelle}</h3>
-                      <a class="t-sm" href={e.page}>Voir la page</a>
-                    </div>
+  async function demarrer() {
+  await ouvrir();
+  const mois = moisCourant();
+  $('[data-mois]').textContent = `Mois en cours : ${nomMois(mois)}`;
 
-                    {photos.length === 0 && <p class="t-sm attenue aucune">Aucune photo pour le moment.</p>}
+  try {
+    const { debut, fin } = bornes(mois, mois);
+    const demain = new Date();
+    demain.setDate(demain.getDate() + 1);
+    const [bons, solde] = await Promise.all([lireBons(debut, fin), soldeAvant(aujourdhui(demain))]);
+    const valides = bons.filter((b) => b.statut === 'valide');
+    const somme = (t: string) => valides.filter((b) => b.type === t).reduce((s, b) => s + b.montant, 0);
 
-                    {photos.length > 0 && (
-                      <ul class="photos">
-                        {photos.map((p, i) => (
-                          <li class="photo-ligne">
-                            <img src={p.src} alt="" loading="lazy" />
-                            <form class="ligne" data-form>
-                              <input type="hidden" name="action" value="decrire" />
-                              <input type="hidden" name="emplacement" value={e.cle} />
-                              <input type="hidden" name="src" value={p.src} />
-                              <label for={`alt-${id}-${i}`}>Description de la photo</label>
-                              <input id={`alt-${id}-${i}`} name="alt" type="text" value={p.alt} maxlength="200" required />
-                              <div class="actions">
-                                <button class="btn btn--contour btn--sm" type="submit">Enregistrer la description</button>
-                                <button class="btn btn--contour btn--sm retirer" type="submit" name="action" value="retirer" data-confirmer="Retirer cette photo du site ?">
-                                  Retirer la photo
-                                </button>
-                              </div>
-                            </form>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+    $('[data-solde]').textContent = fcfa(solde);
+    $('[data-entrees]').textContent = fcfa(somme('entree'));
+    $('[data-sorties]').textContent = fcfa(somme('sortie'));
+    $('[data-nombre]').textContent = String(valides.length);
 
-                    <form class="ajout" data-form enctype="multipart/form-data">
-                      <input type="hidden" name="action" value="ajouter" />
-                      <input type="hidden" name="emplacement" value={e.cle} />
-                      <div class="champ">
-                        <label for={`f-${id}`}>
-                          {e.multiple ? 'Ajouter une photo à la galerie' : photos.length ? 'Remplacer par une autre photo' : 'Choisir une photo'}
-                        </label>
-                        <input id={`f-${id}`} name="fichier" type="file" accept="image/jpeg,image/png,image/webp" required />
-                      </div>
-                      <div class="champ">
-                        <label for={`a-${id}`}>Description (ce qu’on voit sur la photo)</label>
-                        <input id={`a-${id}`} name="alt" type="text" maxlength="200" required placeholder="Exemple : façade de la résidence vue depuis la rue" />
-                      </div>
-                      <button class="btn btn--sm" type="submit">{e.multiple ? 'Ajouter' : photos.length ? 'Remplacer' : 'Enregistrer'}</button>
-                    </form>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
-      }
-    </main>
-
-    <script>
-      const etat = document.querySelector<HTMLElement>('[data-etat]')!;
-      const dire = (texte: string, erreur = false) => {
-        etat.textContent = texte;
-        etat.hidden = false;
-        etat.toggleAttribute('data-erreur', erreur);
-      };
-
-      // Après un rechargement, on rappelle ce qui vient d'être fait et on revient au même endroit.
-      const memo = sessionStorage.getItem('admin-photos');
-      if (memo) {
-        sessionStorage.removeItem('admin-photos');
-        const { message, y } = JSON.parse(memo) as { message: string; y: number };
-        dire(message);
-        window.scrollTo(0, y);
-      }
-
-      document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => {
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const bouton = (e as SubmitEvent).submitter as HTMLButtonElement | null;
-          if (bouton?.dataset.confirmer && !confirm(bouton.dataset.confirmer)) return;
-          const donnees = new FormData(form);
-          if (bouton?.name) donnees.set(bouton.name, bouton.value);
-
-          const boutons = [...form.querySelectorAll<HTMLButtonElement>('button')];
-          boutons.forEach((b) => (b.disabled = true));
-          dire('Enregistrement en cours…');
-          try {
-            const reponse = await fetch('/api/admin/photos', { method: 'POST', body: donnees });
-            const corps = (await reponse.json()) as { ok: boolean; message?: string };
-            if (!corps.ok) {
-              dire(corps.message ?? 'L’enregistrement a échoué.', true);
-              etat.scrollIntoView({ block: 'center' });
-              return;
-            }
-            sessionStorage.setItem('admin-photos', JSON.stringify({ message: corps.message ?? 'Enregistré.', y: window.scrollY }));
-            location.reload();
-          } catch {
-            dire('Le serveur ne répond pas. Vérifiez que « npm run dev » tourne toujours.', true);
-          } finally {
-            boutons.forEach((b) => (b.disabled = false));
-          }
-        });
-      });
-    </script>
-  </body>
-</html>
+    const recents = [...bons].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8);
+    $('[data-vide]').hidden = recents.length > 0;
+    $('[data-recents]').replaceChildren(
+      ...recents.map((b) => {
+        const li = document.createElement('li');
+        li.className = 'ligne-bon';
+        const annule = b.statut === 'annule';
+        li.innerHTML = `
+          <span class="pastille pastille--${annule ? 'annule' : b.type}"></span>
+          <span class="ligne-bon__texte"><strong></strong><span class="t-sm attenue"></span></span>
+          <span class="ligne-bon__montant ${annule ? '' : b.type === 'entree' ? 'plus' : 'moins'}"></span>`;
+        li.querySelector('.pastille')!.textContent = annule ? 'Annulé' : b.type === 'entree' ? 'Entrée' : 'Sortie';
+        li.querySelector('strong')!.textContent = b.tiers;
+        li.querySelector('.t-sm')!.textContent = `${b.numero} · ${dateCourte(b.date_operation)} · ${b.motif}`;
+        li.querySelector('.ligne-bon__montant')!.textContent = `${b.type === 'entree' ? '+' : '-'} ${fcfa(b.montant)}`;
+        if (annule) li.querySelector<HTMLElement>('.ligne-bon__montant')!.style.textDecoration = 'line-through';
+        return li;
+      }),
+    );
+  } catch (e) {
+    annoncer(messageErreur(e), true);
+  }
+  }
+  demarrer();
+</script>
 
 <style>
-  .tete__barre {
+  .entete {
     display: flex;
     flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+  .raccourcis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .recents {
+    margin-top: var(--space-7);
+  }
+  .liste {
+    border-top: 1px solid var(--color-border);
+  }
+  :global(.ligne-bon) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: var(--layout-header-sm);
-  }
-  .corps {
-    padding-block: var(--space-7) var(--space-9);
-  }
-  .intro {
-    max-width: var(--layout-text);
-    margin-top: var(--space-4);
-  }
-  .regles {
-    max-width: var(--layout-text);
-    margin-top: var(--space-5);
-    padding: var(--space-4) var(--space-5) var(--space-4) var(--space-7);
-    background: var(--color-surface);
-    list-style: disc;
-  }
-  .regles li + li {
-    margin-top: var(--space-2);
-  }
-  .etat {
-    position: sticky;
-    top: var(--space-2);
-    z-index: 5;
-    margin-top: var(--space-5);
-    padding: var(--space-3) var(--space-4);
-    border-left: var(--space-1) solid var(--color-success);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-pop);
-    font-weight: 600;
-  }
-  .etat[data-erreur] {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
-  }
-  .sommaire {
-    margin-top: var(--space-6);
-  }
-  .sommaire ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-  }
-  .groupe {
-    margin-top: var(--space-8);
-    scroll-margin-top: var(--space-8);
-  }
-  .emplacements {
-    display: grid;
-    gap: var(--space-4);
-    margin-top: var(--space-5);
-  }
-  .emplacement {
-    padding: var(--space-5);
-    border: 1px solid var(--color-border);
-  }
-  .emplacement__tete {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
     gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
   }
-  .aucune {
-    margin-top: var(--space-3);
-  }
-  .photos {
+  :global(.ligne-bon__texte) {
     display: grid;
-    gap: var(--space-4);
-    margin-top: var(--space-4);
+    min-width: 0;
   }
-  .photo-ligne {
-    display: grid;
-    gap: var(--space-4);
-    align-items: start;
+  :global(.ligne-bon__texte > *) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .photo-ligne img {
-    width: 100%;
-    max-width: 16rem;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    background: var(--color-surface);
-  }
-  .ligne,
-  .ajout,
-  .champ {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .ajout {
-    gap: var(--space-4);
-    margin-top: var(--space-5);
-    padding-top: var(--space-5);
-    border-top: 1px dashed var(--color-border-input);
-  }
-  label {
-    font-weight: 600;
-    font-size: var(--text-sm);
-  }
-  input[type='text'],
-  input[type='file'] {
-    width: 100%;
-    min-height: var(--space-7);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border-input);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-top: var(--space-2);
-  }
-  .retirer {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
-  }
-  .retirer:hover {
-    background: var(--color-danger);
-    border-color: var(--color-danger);
-    color: var(--color-on-accent);
-  }
-  .ajout .btn {
-    justify-self: start;
-  }
-  @media (min-width: 768px) {
-    .photo-ligne {
-      grid-template-columns: 16rem 1fr;
-    }
-    .ajout {
-      grid-template-columns: 1fr 1fr auto;
-      align-items: end;
-    }
+  :global(.ligne-bon__montant) {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 </style>
