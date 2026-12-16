@@ -7,7 +7,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type TypeBon = 'entree' | 'sortie';
 export type ModePaiement = 'especes' | 'cheque' | 'virement' | 'mobile_money';
-export type Role = 'admin' | 'comptable' | 'lecteur';
 
 export interface Bon {
   id: string;
@@ -29,11 +28,7 @@ export interface Bon {
 
 export type SaisieBon = Pick<Bon, 'type' | 'date_operation' | 'montant' | 'tiers' | 'motif' | 'categorie' | 'chantier' | 'mode_paiement' | 'reference'>;
 
-export interface Membre {
-  user_id: string;
-  nom: string;
-  role: Role;
-}
+export type { Membre } from '../droits';
 
 const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const cle = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -47,7 +42,7 @@ export function supabase(): SupabaseClient {
   return instance;
 }
 
-export const peutEcrire = (m: Membre) => m.role === 'admin' || m.role === 'comptable';
+
 
 /** Messages d'erreur Supabase traduits pour l'utilisateur. */
 export function messageErreur(e: unknown): string {
@@ -90,6 +85,13 @@ export async function modifierBon(id: string, s: Omit<SaisieBon, 'type'>): Promi
   const { data, error } = await supabase().from('bons_caisse').update(s).eq('id', id).select().single();
   if (error) throw error;
   return data as Bon;
+}
+
+/** Suppression définitive (droit « compta_supprimer ») : le numéro du bon ne sera jamais réattribué. */
+export async function supprimerBon(id: string): Promise<void> {
+  const { data, error } = await supabase().from('bons_caisse').delete().eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Ce bon n’a pas pu être supprimé : votre compte n’a pas ce droit.');
 }
 
 export async function annulerBon(id: string, motif: string): Promise<Bon> {

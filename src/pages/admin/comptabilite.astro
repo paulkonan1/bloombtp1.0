@@ -1,8 +1,15 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 
-// Rendue par le serveur, seulement pour un membre connecté (src/middleware.ts).
+// Rendue par le serveur, seulement pour un membre connecté (src/middleware.ts) qui a le droit de voir la comptabilité.
 export const prerender = false;
+
+if (!Astro.locals.membre?.compta_voir) {
+  return new Response(await fetch(new URL('/404', Astro.url)).then((r) => r.text()).catch(() => 'Page introuvable'), {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
 
 const categories = [
   'Achat de matériaux',
@@ -171,7 +178,7 @@ const categories = [
 </Admin>
 
 <script>
-  import { annulerBon, creerBon, lireBons, messageErreur, modifierBon, peutEcrire, soldeAvant, type Bon, type Membre, type SaisieBon, type TypeBon } from '../../lib/finance/client';
+  import { annulerBon, creerBon, lireBons, messageErreur, modifierBon, soldeAvant, supprimerBon, type Bon, type Membre, type SaisieBon, type TypeBon } from '../../lib/finance/client';
   import { aujourdhui, bornes, dateCourte, fcfa, libellePeriode, LIBELLE_TYPE, moisCourant, montantEnLettres } from '../../lib/finance/format';
   import { annoncer, entreprise, ouvrir } from '../../lib/finance/garde';
 
@@ -256,7 +263,6 @@ const categories = [
       `${libellePeriode(periode.du, periode.au)} : ${liste.length} bon${liste.length > 1 ? 's' : ''}` + (filtre ? ` (${filtre})` : '');
     $('[data-vide]').hidden = liste.length > 0;
 
-    const ecriture = peutEcrire(membre);
     $('[data-lignes]').replaceChildren(
       ...liste.map((b) => {
         const tr = document.createElement('tr');
@@ -290,7 +296,13 @@ const categories = [
           return x;
         };
         actions.append(bouton('PDF', 'pdf', 'Télécharger le PDF du bon'));
-        if (ecriture && !annule) actions.append(bouton('Modifier', 'modifier', 'Modifier le bon'), bouton('Annuler', 'annuler', 'Annuler le bon'));
+        if (membre.compta_saisir && !annule) actions.append(bouton('Modifier', 'modifier', 'Modifier le bon'));
+        if (membre.compta_annuler && !annule) actions.append(bouton('Annuler', 'annuler', 'Annuler le bon'));
+        if (membre.compta_supprimer) {
+          const x = bouton('Supprimer', 'supprimer', 'Supprimer définitivement le bon');
+          x.classList.add('supprimer');
+          actions.append(x);
+        }
 
         tr.append(
           cellule(dateCourte(b.date_operation), '', 'Date'),
@@ -481,7 +493,29 @@ const categories = [
       $('[data-numero-annule]').textContent = bon.numero;
       fenetreAnnul.showModal();
     }
+    if (bouton.dataset.action === 'supprimer') supprimer(bon);
   });
+
+  // ——— Suppression définitive (droit « compta_supprimer »).
+  async function supprimer(bon: Bon) {
+    const saisie = prompt(
+      `Supprimer définitivement le bon ${bon.numero} (${fcfa(bon.montant)}) ?\n\n` +
+        `Il disparaîtra de la comptabilité et des exports, et son numéro ne sera jamais réattribué. Cette action est irréversible.\n\n` +
+        `Pour confirmer, tapez le numéro du bon : ${bon.numero}`,
+    );
+    if (saisie === null) return;
+    if (saisie.trim().toUpperCase() !== bon.numero) {
+      annoncer('Suppression abandonnée : le numéro saisi ne correspond pas.', true);
+      return;
+    }
+    try {
+      await supprimerBon(bon.id);
+      annoncer(`Bon ${bon.numero} supprimé définitivement.`);
+      await charger();
+    } catch (x) {
+      annoncer(messageErreur(x), true);
+    }
+  }
 
   document.querySelectorAll<HTMLButtonElement>('[data-nouveau]').forEach((b) => b.addEventListener('click', () => ouvrirSaisie(b.dataset.nouveau as TypeBon)));
 
@@ -523,7 +557,7 @@ const categories = [
     await charger();
     // Raccourci depuis le tableau de bord : /admin/comptabilite/?nouveau=sortie
     const nouveau = new URLSearchParams(location.search).get('nouveau');
-    if (peutEcrire(membre) && (nouveau === 'entree' || nouveau === 'sortie')) ouvrirSaisie(nouveau);
+    if (membre.compta_saisir && (nouveau === 'entree' || nouveau === 'sortie')) ouvrirSaisie(nouveau);
   }
   demarrer();
 </script>
@@ -666,6 +700,10 @@ const categories = [
     width: 1.1rem;
     height: 1.1rem;
     min-height: 0 !important;
+  }
+  .tableau :global(.supprimer) {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
   }
   :global(.btn--danger) {
     background: var(--color-danger);

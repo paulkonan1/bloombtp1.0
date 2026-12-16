@@ -3,7 +3,7 @@
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AstroCookies } from 'astro';
-import type { Membre } from '../finance/client';
+import { COLONNES_MEMBRE, versMembre, type Membre } from '../droits';
 
 const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
 const cle = import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined;
@@ -30,6 +30,6 @@ export function clientServeur(request: Request, cookies: AstroCookies): Supabase
 export async function membreConnecte(supabase: SupabaseClient): Promise<Membre | null> {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
-  const { data: membre } = await supabase.from('membres').select('user_id, nom, role').eq('user_id', data.user.id).eq('actif', true).maybeSingle();
-  return (membre as Membre | null) ?? null;
+  const { data: membre } = await supabase.from('membres').select(COLONNES_MEMBRE).eq('user_id', data.user.id).eq('actif', true).maybeSingle();
+  return membre ? versMembre(membre as unknown as Record<string, unknown>) : null;
 }

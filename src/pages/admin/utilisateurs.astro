@@ -1,0 +1,506 @@
+---
+// Gestion des utilisateurs, des rôles et des droits. Réservée aux personnes qui ont le droit « utilisateurs ».
+import Admin from '../../layouts/Admin.astro';
+import { DROITS, LIBELLE_DROIT, PERSONNALISE, type RoleModele } from '../../lib/droits';
+import { gestionConfiguree, listerRoles, listerUtilisateurs, type Utilisateur } from '../../lib/serveur/utilisateurs';
+
+export const prerender = false;
+
+const moi = Astro.locals.membre!;
+if (!moi.utilisateurs) {
+  return new Response(await fetch(new URL('/404', Astro.url)).then((r) => r.text()).catch(() => 'Page introuvable'), {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+let utilisateurs: Utilisateur[] = [];
+let roles: RoleModele[] = [];
+let erreur = '';
+if (!gestionConfiguree()) {
+  erreur = 'La clé SUPABASE_SERVICE_ROLE_KEY n’est pas configurée sur le serveur : la gestion des utilisateurs est indisponible.';
+} else {
+  try {
+    [utilisateurs, roles] = await Promise.all([listerUtilisateurs(), listerRoles()]);
+  } catch (e) {
+    console.error('[utilisateurs]', e);
+    erreur = 'Les utilisateurs n’ont pas pu être lus. Vérifiez que les migrations 0004_droits.sql et 0005_roles.sql sont appliquées.';
+  }
+}
+
+// Rôles proposés dans les listes : tous sauf « droits personnalisés », qui se déduit des cases cochées.
+const attribuables = roles.filter((r) => r.cle !== PERSONNALISE);
+const nomRole = (cle: string) => roles.find((r) => r.cle === cle)?.nom ?? 'Droits personnalisés';
+const porteurs = (cle: string) => utilisateurs.filter((u) => u.role === cle).length;
+const modeles = Object.fromEntries(attribuables.map((r) => [r.cle, Object.fromEntries(DROITS.map((d) => [d, r[d]]))]));
+const parDefaut = attribuables.find((r) => r.cle === 'comptable') ?? attribuables[0];
+const dateLisible = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Abidjan' }) : 'jamais';
+---
+
+<Admin titre="Utilisateurs" actif="utilisateurs">
+  <h1 class="t-2xl">Utilisateurs, rôles et droits</h1>
+  <p class="attenue intro">
+    Créez les comptes du personnel, choisissez leur rôle et ajustez leurs droits. Un changement s’applique dès la page suivante de la personne.
+  </p>
+
+  {erreur && <p class="erreur">{erreur}</p>}
+
+  <script type="application/json" id="modeles" set:html={JSON.stringify(modeles)} />
+
+  <nav class="onglets" aria-label="Sections">
+    <a href="#personnes">Personnes ({utilisateurs.length})</a>
+    <a href="#roles">Rôles ({roles.length - 1})</a>
+  </nav>
+
+  <!-- ——— Personnes ——— -->
+  <section id="personnes" aria-labelledby="personnes-titre">
+    <h2 class="t-xl" id="personnes-titre">Personnes</h2>
+
+    <details class="bloc nouveau" open={utilisateurs.length <= 1}>
+      <summary class="t-lg">+ Ajouter un utilisateur</summary>
+      <form class="pile" data-form>
+        <input type="hidden" name="action" value="creer" />
+        <div class="deux">
+          <div class="champ">
+            <label for="n-nom">Nom et prénom</label>
+            <input id="n-nom" name="nom" type="text" maxlength="120" required autocomplete="off" />
+          </div>
+          <div class="champ">
+            <label for="n-email">Adresse email</label>
+            <input id="n-email" name="email" type="email" maxlength="254" required autocomplete="off" />
+          </div>
+        </div>
+        <div class="champ">
+          <label for="n-mdp">Mot de passe de départ</label>
+          <div class="avec-bouton">
+            <input id="n-mdp" name="mot_de_passe" type="text" minlength="10" maxlength="72" required autocomplete="new-password" spellcheck="false" />
+            <button type="button" class="btn btn--contour btn--sm" data-generer="#n-mdp">Générer</button>
+          </div>
+          <p class="aide">10 caractères au moins. Transmettez-le de vive voix ; la personne le changera dans « Mon compte ».</p>
+        </div>
+        <fieldset class="droits" data-droits>
+          <legend>Rôle et droits</legend>
+          <div class="champ modele">
+            <label for="n-role">Rôle</label>
+            <select id="n-role" name="role" data-modele>
+              {attribuables.map((r) => <option value={r.cle} selected={r.cle === parDefaut?.cle}>{r.nom}</option>)}
+            </select>
+          </div>
+          {
+            DROITS.map((d) => (
+              <label class="case">
+                <input type="checkbox" name={d} checked={parDefaut?.[d]} /> {LIBELLE_DROIT[d]}
+              </label>
+            ))
+          }
+          <p class="aide" data-note-perso hidden>Cases ajustées : la personne aura des « droits personnalisés ».</p>
+        </fieldset>
+        <button type="submit" class="btn btn--accent">Créer le compte</button>
+      </form>
+    </details>
+
+    <ul class="liste">
+      {
+        utilisateurs.map((u) => {
+          const soiMeme = u.user_id === moi.user_id;
+          return (
+            <li class:list={['bloc', 'personne', { inactif: !u.actif }]}>
+              <div class="personne__tete">
+                <h3 class="t-lg">
+                  {u.nom} {soiMeme && <span class="pastille pastille--entree">vous</span>}
+                  {!u.actif && <span class="pastille pastille--annule">désactivé</span>}
+                </h3>
+                <p class="t-sm attenue">
+                  {u.email} · {nomRole(u.role)} · dernière connexion : {dateLisible(u.derniere_connexion)}
+                </p>
+              </div>
+
+              <form class="pile" data-form>
+                <input type="hidden" name="action" value="modifier" />
+                <input type="hidden" name="user_id" value={u.user_id} />
+                <div class="champ">
+                  <label for={`nom-${u.user_id}`}>Nom affiché</label>
+                  <input id={`nom-${u.user_id}`} name="nom" type="text" value={u.nom} maxlength="120" required />
+                </div>
+                <fieldset class="droits" data-droits>
+                  <legend>Rôle et droits</legend>
+                  <div class="champ modele">
+                    <label for={`role-${u.user_id}`}>Rôle</label>
+                    <select id={`role-${u.user_id}`} name="role" data-modele>
+                      {u.role === PERSONNALISE && <option value={PERSONNALISE} selected>Droits personnalisés</option>}
+                      {attribuables.map((r) => <option value={r.cle} selected={r.cle === u.role}>{r.nom}</option>)}
+                    </select>
+                  </div>
+                  {
+                    DROITS.map((d) => (
+                      <label class="case">
+                        <input type="checkbox" name={d} checked={u[d]} disabled={soiMeme && d === 'utilisateurs'} />
+                        {LIBELLE_DROIT[d]}
+                        {soiMeme && d === 'utilisateurs' && <input type="hidden" name={d} value="on" />}
+                      </label>
+                    ))
+                  }
+                  <p class="aide" data-note-perso hidden>Cases ajustées : la personne aura des « droits personnalisés ».</p>
+                </fieldset>
+                <div class="actions">
+                  <button type="submit" class="btn btn--accent btn--sm">Enregistrer</button>
+                </div>
+              </form>
+
+              <form class="reinit" data-form>
+                <input type="hidden" name="action" value="reinitialiser" />
+                <input type="hidden" name="user_id" value={u.user_id} />
+                <label for={`mdp-${u.user_id}`}>Réinitialiser le mot de passe {soiMeme ? '' : `de ${u.nom}`}</label>
+                <div class="avec-bouton">
+                  <input id={`mdp-${u.user_id}`} name="mot_de_passe" type="text" minlength="10" maxlength="72" required placeholder="Nouveau mot de passe" autocomplete="new-password" spellcheck="false" />
+                  <button type="button" class="btn btn--contour btn--sm" data-generer={`#mdp-${u.user_id}`}>Générer</button>
+                  <button class="btn btn--contour btn--sm" type="submit" data-confirmer={`Remplacer le mot de passe de ${u.nom} ? L’ancien ne fonctionnera plus.`}>
+                    Réinitialiser
+                  </button>
+                </div>
+              </form>
+
+              {!soiMeme && (
+                <div class="actions secondaires">
+                  <form data-form>
+                    <input type="hidden" name="user_id" value={u.user_id} />
+                    {u.actif ? (
+                      <button class="btn btn--contour btn--sm" type="submit" name="action" value="desactiver" data-confirmer={`Désactiver le compte de ${u.nom} ? Il ne pourra plus se connecter.`}>
+                        Désactiver
+                      </button>
+                    ) : (
+                      <button class="btn btn--contour btn--sm" type="submit" name="action" value="reactiver">
+                        Réactiver
+                      </button>
+                    )}
+                  </form>
+                  <form data-form>
+                    <input type="hidden" name="user_id" value={u.user_id} />
+                    <button class="btn btn--sm btn--danger" type="submit" name="action" value="supprimer" data-confirmer={`Supprimer définitivement le compte de ${u.nom} ? Cette action est irréversible.`}>
+                      Supprimer le compte
+                    </button>
+                  </form>
+                </div>
+              )}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  <!-- ——— Rôles ——— -->
+  <section id="roles" class="section-roles" aria-labelledby="roles-titre">
+    <h2 class="t-xl" id="roles-titre">Rôles</h2>
+    <p class="attenue intro">
+      Un rôle regroupe des droits sous un nom. Modifier un rôle met à jour toutes les personnes qui l’ont. Les rôles de base ne se modifient pas.
+    </p>
+
+    <details class="bloc nouveau">
+      <summary class="t-lg">+ Créer un rôle</summary>
+      <form class="pile" data-form>
+        <input type="hidden" name="action" value="role_creer" />
+        <div class="champ">
+          <label for="r-nom">Nom du rôle</label>
+          <input id="r-nom" name="nom" type="text" minlength="2" maxlength="60" required placeholder="Exemple : Caissier, Chef de chantier" />
+        </div>
+        <fieldset class="droits">
+          <legend>Droits</legend>
+          {
+            DROITS.map((d) => (
+              <label class="case">
+                <input type="checkbox" name={d} checked={d === 'compta_voir'} /> {LIBELLE_DROIT[d]}
+              </label>
+            ))
+          }
+        </fieldset>
+        <button type="submit" class="btn btn--accent">Créer le rôle</button>
+      </form>
+    </details>
+
+    <ul class="liste">
+      {
+        attribuables.map((r) => (
+          <li class="bloc role">
+            <div class="personne__tete">
+              <h3 class="t-lg">
+                {r.nom} {r.systeme && <span class="pastille pastille--annule">rôle de base</span>}
+              </h3>
+              <p class="t-sm attenue">
+                {porteurs(r.cle) ? `${porteurs(r.cle)} personne${porteurs(r.cle) > 1 ? 's' : ''}` : 'Personne n’a ce rôle'}
+              </p>
+            </div>
+            {r.systeme ? (
+              <ul class="droits-lus t-sm">
+                {DROITS.map((d) => (
+                  <li class={r[d] ? 'oui' : 'non'}>
+                    <span aria-hidden="true">{r[d] ? '✓' : '–'}</span> {LIBELLE_DROIT[d]}
+                    <span class="visuellement-cache">{r[d] ? ' : oui' : ' : non'}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <>
+                <form class="pile" data-form>
+                  <input type="hidden" name="action" value="role_modifier" />
+                  <input type="hidden" name="role" value={r.cle} />
+                  <div class="champ">
+                    <label for={`rn-${r.cle}`}>Nom du rôle</label>
+                    <input id={`rn-${r.cle}`} name="nom" type="text" value={r.nom} minlength="2" maxlength="60" required />
+                  </div>
+                  <fieldset class="droits">
+                    <legend>Droits</legend>
+                    {DROITS.map((d) => (
+                      <label class="case">
+                        <input type="checkbox" name={d} checked={r[d]} /> {LIBELLE_DROIT[d]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <div class="actions">
+                    <button
+                      type="submit"
+                      class="btn btn--accent btn--sm"
+                      data-confirmer={porteurs(r.cle) ? `Appliquer ces droits aux ${porteurs(r.cle)} personne(s) qui ont le rôle « ${r.nom} » ?` : undefined}
+                    >
+                      Enregistrer le rôle
+                    </button>
+                  </div>
+                </form>
+                <form data-form class="actions secondaires">
+                  <input type="hidden" name="role" value={r.cle} />
+                  <button
+                    class="btn btn--sm btn--danger"
+                    type="submit"
+                    name="action"
+                    value="role_supprimer"
+                    data-confirmer={`Supprimer le rôle « ${r.nom} » ?${porteurs(r.cle) ? ' Les personnes qui l’ont gardent leurs droits, en « droits personnalisés ».' : ''}`}
+                  >
+                    Supprimer le rôle
+                  </button>
+                </form>
+              </>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Admin>
+
+<script>
+  import { annoncer } from '../../lib/finance/garde';
+
+  const modeles = JSON.parse(document.getElementById('modeles')!.textContent!) as Record<string, Record<string, boolean>>;
+
+  // Choisir un rôle coche ses cases ; changer une case ensuite rend les droits « personnalisés ».
+  document.querySelectorAll<HTMLElement>('[data-droits]').forEach((bloc) => {
+    const choix = bloc.querySelector<HTMLSelectElement>('[data-modele]');
+    const note = bloc.querySelector<HTMLElement>('[data-note-perso]');
+    if (!choix) return;
+    const cases = [...bloc.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    const verifier = () => {
+      const modele = modeles[choix.value];
+      if (note) note.hidden = !modele || cases.every((c) => c.checked === Boolean(modele[c.name]));
+    };
+    choix.addEventListener('change', () => {
+      const modele = modeles[choix.value];
+      if (modele) cases.forEach((c) => !c.disabled && (c.checked = Boolean(modele[c.name])));
+      verifier();
+    });
+    cases.forEach((c) => c.addEventListener('change', verifier));
+    verifier();
+  });
+
+  // Mot de passe aléatoire, lisible (sans 0/O ni 1/l).
+  document.querySelectorAll<HTMLButtonElement>('[data-generer]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const signes = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      const mdp = Array.from(crypto.getRandomValues(new Uint32Array(14)), (n) => signes[n % signes.length]).join('');
+      document.querySelector<HTMLInputElement>(b.dataset.generer!)!.value = `${mdp.slice(0, 7)}-${mdp.slice(7)}`;
+    }),
+  );
+
+  const memo = sessionStorage.getItem('admin-utilisateurs');
+  if (memo) {
+    sessionStorage.removeItem('admin-utilisateurs');
+    const { message, y } = JSON.parse(memo) as { message: string; y: number };
+    annoncer(message);
+    window.scrollTo(0, y);
+  }
+
+  document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bouton = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+      if (bouton?.dataset.confirmer && !confirm(bouton.dataset.confirmer)) return;
+      const donnees = new FormData(form);
+      if (bouton?.name) donnees.set(bouton.name, bouton.value);
+      const boutons = [...form.querySelectorAll<HTMLButtonElement>('button')];
+      boutons.forEach((b) => (b.disabled = true));
+      annoncer('Enregistrement en cours…');
+      try {
+        const reponse = await fetch('/api/interne/utilisateurs', { method: 'POST', body: donnees });
+        if (reponse.status === 404) {
+          location.assign('/espace-interne');
+          return;
+        }
+        const corps = (await reponse.json().catch(() => ({ ok: false }))) as { ok: boolean; message?: string };
+        if (!corps.ok) {
+          annoncer(corps.message ?? 'L’opération a échoué.', true);
+          return;
+        }
+        sessionStorage.setItem('admin-utilisateurs', JSON.stringify({ message: corps.message ?? 'Enregistré.', y: window.scrollY }));
+        location.reload();
+      } catch {
+        annoncer('Pas de connexion internet. Réessayez quand vous serez en ligne.', true);
+      } finally {
+        boutons.forEach((b) => (b.disabled = false));
+      }
+    });
+  });
+</script>
+
+<style>
+  .intro {
+    max-width: var(--layout-text);
+    margin-top: var(--space-3);
+  }
+  .erreur {
+    margin-top: var(--space-4);
+  }
+  .onglets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin-block: var(--space-5) var(--space-2);
+    font-weight: 600;
+  }
+  section {
+    margin-top: var(--space-6);
+    scroll-margin-top: var(--space-6);
+  }
+  .section-roles {
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 2px solid var(--color-ink);
+  }
+  .bloc {
+    margin-top: var(--space-5);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+  }
+  .nouveau summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .nouveau[open] summary {
+    margin-bottom: var(--space-4);
+  }
+  .personne.inactif {
+    background: var(--color-surface);
+  }
+  .personne__tete {
+    margin-bottom: var(--space-4);
+  }
+  .personne__tete h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .deux {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .avec-bouton {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .avec-bouton input {
+    flex: 1 1 12rem;
+    min-height: calc(var(--space-6) + var(--space-2));
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  .droits {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+  }
+  .droits legend {
+    padding-inline: var(--space-1);
+    font-weight: 600;
+    font-size: var(--text-sm);
+  }
+  .modele {
+    max-width: 20rem;
+    margin-bottom: var(--space-2);
+  }
+  .case {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .case input {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+  }
+  .droits-lus {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .droits-lus .non {
+    color: var(--color-text-muted);
+  }
+  .droits-lus .oui span[aria-hidden] {
+    color: var(--color-success);
+    font-weight: 700;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .reinit {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px dashed var(--color-border-input);
+  }
+  .reinit label {
+    font-weight: 600;
+    font-size: var(--text-sm);
+  }
+  .secondaires {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px dashed var(--color-border-input);
+    align-items: center;
+  }
+  .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  :global(.btn--danger) {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: var(--color-on-accent);
+  }
+  @media (min-width: 640px) {
+    .deux {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

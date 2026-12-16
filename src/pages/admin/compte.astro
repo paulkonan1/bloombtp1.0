@@ -1,0 +1,118 @@
+---
+// Mon compte : chacun voit ses droits et change son propre mot de passe.
+import Admin from '../../layouts/Admin.astro';
+import { DROITS, LIBELLE_DROIT } from '../../lib/droits';
+
+export const prerender = false;
+
+const membre = Astro.locals.membre!;
+const { data } = await Astro.locals.supabase!.auth.getUser();
+const email = data.user?.email ?? '';
+---
+
+<Admin titre="Mon compte" actif="compte">
+  <h1 class="t-2xl">Mon compte</h1>
+  <p class="attenue">{membre.nom} · {email} · {membre.role_nom}</p>
+
+  <div class="grille">
+    <section class="bloc" aria-labelledby="mdp-titre">
+      <h2 class="t-lg" id="mdp-titre">Changer mon mot de passe</h2>
+      <form class="pile" data-form>
+        <div class="champ">
+          <label for="actuel">Mot de passe actuel</label>
+          <input id="actuel" name="actuel" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="champ">
+          <label for="nouveau">Nouveau mot de passe</label>
+          <input id="nouveau" name="nouveau" type="password" autocomplete="new-password" minlength="10" maxlength="72" required />
+          <p class="aide">10 caractères au moins. Évitez une date de naissance ou un mot de passe déjà utilisé ailleurs.</p>
+        </div>
+        <div class="champ">
+          <label for="confirmation">Nouveau mot de passe, une seconde fois</label>
+          <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="10" maxlength="72" required />
+        </div>
+        <button type="submit" class="btn btn--accent">Changer le mot de passe</button>
+      </form>
+    </section>
+
+    <section class="bloc" aria-labelledby="droits-titre">
+      <h2 class="t-lg" id="droits-titre">Mes droits</h2>
+      <ul class="droits-lus">
+        {
+          DROITS.map((d) => (
+            <li class={membre[d] ? 'oui' : 'non'}>
+              <span aria-hidden="true">{membre[d] ? '✓' : '–'}</span> {LIBELLE_DROIT[d]}
+              <span class="visuellement-cache">{membre[d] ? ' : oui' : ' : non'}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="aide">Pour obtenir un autre droit, adressez-vous à la personne qui gère les utilisateurs.</p>
+    </section>
+  </div>
+</Admin>
+
+<script>
+  import { annoncer } from '../../lib/finance/garde';
+
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const bouton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    bouton.disabled = true;
+    try {
+      const reponse = await fetch('/api/interne/compte', { method: 'POST', body: new FormData(form) });
+      if (reponse.status === 404 || reponse.status === 401) {
+        location.assign('/espace-interne');
+        return;
+      }
+      const corps = (await reponse.json().catch(() => ({ ok: false }))) as { ok: boolean; message?: string };
+      annoncer(corps.message ?? 'Le changement a échoué.', !corps.ok);
+      if (corps.ok) form.reset();
+    } catch {
+      annoncer('Pas de connexion internet. Réessayez quand vous serez en ligne.', true);
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .grille {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-5);
+  }
+  .bloc {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+  }
+  .bloc h2 {
+    margin-bottom: var(--space-4);
+  }
+  .droits-lus {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+  .droits-lus .non {
+    color: var(--color-text-muted);
+  }
+  .droits-lus .oui span[aria-hidden] {
+    color: var(--color-success);
+    font-weight: 700;
+  }
+  .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  @media (min-width: 900px) {
+    .grille {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+</style>

@@ -8,18 +8,18 @@ import { getSite } from '../data';
 
 interface Props {
   titre: string;
-  actif: 'accueil' | 'comptabilite' | 'photos';
+  actif: 'accueil' | 'comptabilite' | 'photos' | 'utilisateurs' | 'compte';
 }
 const { titre, actif } = Astro.props;
 const membre = Astro.locals.membre!;
 const site = await getSite();
 const entreprise = { nom: site.nom, adresse: site.adresse, telephones: site.telephones, email: site.email };
-const LIBELLE_ROLE = { admin: 'Administrateur', comptable: 'Comptable', lecteur: 'Lecture seule' } as const;
 const liens = [
   { cle: 'accueil', href: '/admin/', libelle: 'Tableau de bord' },
-  { cle: 'comptabilite', href: '/admin/comptabilite/', libelle: 'Comptabilité' },
-  // La configuration du site est réservée aux administrateurs.
-  ...(membre.role === 'admin' ? [{ cle: 'photos', href: '/admin/photos/', libelle: 'Photos du site' }] : []),
+  // Chaque rubrique n'apparaît qu'aux personnes qui en ont le droit.
+  ...(membre.compta_voir ? [{ cle: 'comptabilite', href: '/admin/comptabilite/', libelle: 'Comptabilité' }] : []),
+  ...(membre.photos ? [{ cle: 'photos', href: '/admin/photos/', libelle: 'Photos du site' }] : []),
+  ...(membre.utilisateurs ? [{ cle: 'utilisateurs', href: '/admin/utilisateurs/', libelle: 'Utilisateurs' }] : []),
 ];
 ---
 
@@ -36,7 +36,7 @@ const liens = [
     <meta name="apple-mobile-web-app-title" content={`Gestion ${site.nom}`} />
     <title>{titre} | Gestion {site.nom}</title>
   </head>
-  <body data-entreprise={JSON.stringify(entreprise)} data-membre={JSON.stringify(membre)} data-role={membre.role}>
+  <body data-entreprise={JSON.stringify(entreprise)} data-membre={JSON.stringify(membre)} data-saisir={String(membre.compta_saisir)}>
     <header class="tete sombre">
       <div class="conteneur tete__barre">
         <p class="label">Gestion interne · {site.nom}</p>
@@ -54,7 +54,7 @@ const liens = [
           </ul>
         </nav>
         <form class="compte" method="post" action="/api/interne/deconnexion">
-          <span class="t-sm">{membre.nom} · {LIBELLE_ROLE[membre.role]}</span>
+          <a class="t-sm compte__nom" href="/admin/compte/" title="Mon compte et mon mot de passe">{membre.nom} · {membre.role_nom}</a>
           <button type="submit" class="btn btn--clair btn--sm">Se déconnecter</button>
         </form>
       </div>
@@ -111,6 +111,12 @@ const liens = [
     display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+  .compte__nom {
+    color: var(--color-on-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-bright);
+    text-underline-offset: 0.25em;
   }
   .corps {
     padding-block: var(--space-6) var(--space-9);
@@ -272,8 +278,8 @@ const liens = [
     background: var(--color-border);
     color: var(--color-text);
   }
-  /* Les lecteurs n'ont pas de boutons d'écriture. */
-  body[data-role='lecteur'] [data-ecriture] {
+  /* Sans le droit de saisir, pas de boutons de création de bons. */
+  body[data-saisir='false'] [data-ecriture] {
     display: none !important;
   }
 </style>

@@ -1,12 +1,12 @@
 ---
-// Configuration du site : une photo par emplacement. Réservée aux administrateurs.
+// Configuration du site : une photo par emplacement. Réservée au droit « photos ».
 import Admin from '../../layouts/Admin.astro';
 import { getEmplacements } from '../../data';
 import { lirePhotos, type PhotoEnLigne } from '../../lib/serveur/photos';
 
 export const prerender = false;
 
-if (Astro.locals.membre?.role !== 'admin') {
+if (!Astro.locals.membre?.photos) {
   return new Response(await fetch(new URL('/404', Astro.url)).then((r) => r.text()).catch(() => 'Page introuvable'), {
     status: 404,
     headers: { 'Content-Type': 'text/html; charset=utf-8' },

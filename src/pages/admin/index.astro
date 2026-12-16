@@ -3,9 +3,39 @@ import Admin from '../../layouts/Admin.astro';
 
 // Rendue par le serveur, seulement pour un membre connecté (src/middleware.ts).
 export const prerender = false;
+
+const membre = Astro.locals.membre!;
+const rubriques = [
+  ...(membre.photos ? [{ href: '/admin/photos/', titre: 'Photos du site', texte: 'Choisir les photos affichées sur le site public.' }] : []),
+  ...(membre.utilisateurs ? [{ href: '/admin/utilisateurs/', titre: 'Utilisateurs', texte: 'Créer les comptes du personnel et régler leurs droits.' }] : []),
+];
 ---
 
 <Admin titre="Tableau de bord" actif="accueil">
+  {
+    !membre.compta_voir && (
+      <>
+        <h1 class="t-2xl">Bonjour {membre.nom}</h1>
+        {rubriques.length === 0 && <p class="attenue">Votre compte n’a encore aucun droit. Demandez à l’administrateur de vous en attribuer.</p>}
+      </>
+    )
+  }
+  {
+    rubriques.length > 0 && (
+      <ul class="rubriques">
+        {rubriques.map((r) => (
+          <li>
+            <a class="rubrique" href={r.href}>
+              <strong class="t-lg">{r.titre}</strong>
+              <span class="t-sm attenue">{r.texte}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {membre.compta_voir && (
+  <div data-compta>
   <div class="entete">
     <div>
       <h1 class="t-2xl">Tableau de bord</h1>
@@ -32,6 +62,8 @@ export const prerender = false;
     <ul class="liste" data-recents></ul>
     <p class="attenue" data-vide hidden>Aucun bon ce mois-ci.</p>
   </section>
+  </div>
+  )}
 </Admin>
 
 <script>
@@ -43,6 +75,8 @@ export const prerender = false;
 
   async function demarrer() {
   await ouvrir();
+  // Sans le droit de voir la comptabilité, la page n'affiche que les rubriques accessibles.
+  if (!document.querySelector('[data-compta]')) return;
   const mois = moisCourant();
   $('[data-mois]').textContent = `Mois en cours : ${nomMois(mois)}`;
 
@@ -98,6 +132,25 @@ export const prerender = false;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+  }
+  .rubriques {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-3);
+    margin-block: var(--space-5) var(--space-6);
+  }
+  .rubrique {
+    display: grid;
+    gap: var(--space-1);
+    height: 100%;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-accent);
+    color: inherit;
+    text-decoration: none;
+  }
+  .rubrique:hover {
+    background: var(--color-surface);
   }
   .recents {
     margin-top: var(--space-7);

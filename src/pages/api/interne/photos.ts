@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getEmplacements } from '../../../data';
 import { ErreurPhoto, POIDS_MAX, ajouter, decrire, republier, retirer } from '../../../lib/serveur/photos';
 
-// Le middleware a vérifié la connexion ; ici on exige en plus le rôle administrateur.
+// Le middleware a vérifié la connexion ; ici on exige en plus le droit « photos ».
 // Astro refuse aussi les envois venant d'un autre site (vérification de l'origine).
 export const prerender = false;
 
@@ -22,7 +22,7 @@ const SUITE = {
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  if (locals.membre?.role !== 'admin') return repondre(403, { ok: false, message: 'Réservé aux administrateurs.' });
+  if (!locals.membre?.photos) return repondre(403, { ok: false, message: 'Vous n’avez pas le droit de gérer les photos du site.' });
   const supabase = locals.supabase!;
 
   let champs: FormData;
