@@ -6,7 +6,7 @@ export const site: Site = {
   nom: 'BLOOM BTP',
   slogan: 'Votre priorité de construire, notre satisfaction',
   contenuExemple: true,
-  promesse: ['des logements', 'des lieux de travail', 'des routes', 'des lotissements'],
+  promesse: ['des logements', 'des lieux de travail', 'des routes', 'des lotissements', 'et gérons vos locations'],
   description:
     'BLOOM BTP construit et rénove des bâtiments, réalise des travaux publics, aménage des lotissements et vend des terrains à bâtir.',
   email: 'bloombtpci@bloombtp.com',
