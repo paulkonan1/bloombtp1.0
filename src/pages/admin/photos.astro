@@ -138,7 +138,11 @@ const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g,
     toile.width = Math.round(image.width * echelle);
     toile.height = Math.round(image.height * echelle);
     toile.getContext('2d')!.drawImage(image, 0, 0, toile.width, toile.height);
-    return new Promise((ok) => toile.toBlob((b) => ok(b ?? fichier), 'image/jpeg', 0.9));
+    // WebP pour un envoi plus léger. Un navigateur qui ne sait pas l'écrire renvoie un autre format : on passe alors au JPEG.
+    const encoder = (type: string, qualite: number) => new Promise<Blob | null>((ok) => toile.toBlob(ok, type, qualite));
+    const webp = await encoder('image/webp', 0.9);
+    if (webp?.type === 'image/webp') return webp;
+    return (await encoder('image/jpeg', 0.9)) ?? fichier;
   }
 
   // Après un rechargement, on rappelle ce qui vient d'être fait et on revient au même endroit.
@@ -163,7 +167,10 @@ const ancre = (titre: string) => `g-${titre.toLowerCase().replace(/[^a-z0-9]+/g,
       annoncer('Enregistrement en cours…');
       try {
         const fichier = donnees.get('fichier');
-        if (fichier instanceof File && fichier.size) donnees.set('fichier', await reduire(fichier), 'photo.jpg');
+        if (fichier instanceof File && fichier.size) {
+          const reduite = await reduire(fichier);
+          donnees.set('fichier', reduite, reduite.type === 'image/webp' ? 'photo.webp' : 'photo.jpg');
+        }
         const reponse = await fetch('/api/interne/photos', { method: 'POST', body: donnees });
         // Session expirée : le serveur répond « introuvable », comme à tout inconnu.
         if (reponse.status === 404 || reponse.status === 401) {
