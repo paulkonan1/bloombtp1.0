@@ -31,9 +31,44 @@ const differences = [
   },
 ];
 const phrase = 'Notre façon de travailler';
+
+// Référencement : ce que Google affiche dans ses résultats, et la fiche de l'entreprise (schema.org).
+const titreRecherche = `${site.nom} | Construction et travaux publics à Abidjan`;
+const descriptionRecherche =
+  'Entreprise de BTP à Abidjan : construction et rénovation, travaux publics, routes, lotissements, terrains à bâtir et gestion locative en Côte d’Ivoire.';
+const accueil = new URL('/', Astro.site).href;
+const entreprise = {
+  '@context': 'https://schema.org',
+  '@type': 'GeneralContractor',
+  '@id': `${accueil}#entreprise`,
+  name: site.nom,
+  slogan: site.slogan,
+  description: site.description,
+  url: accueil,
+  logo: new URL('/marque/logo-480.png', Astro.site).href,
+  image: new URL('/marque/partage.jpg', Astro.site).href,
+  email: site.email,
+  telephone: site.telephones[0],
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: site.adresse[0],
+    addressLocality: 'Abidjan',
+    addressCountry: 'CI',
+  },
+  areaServed: { '@type': 'Country', name: 'Côte d’Ivoire' },
+  sameAs: site.reseaux.map((r) => r.url),
+};
+const siteWeb = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: site.nom,
+  url: accueil,
+  inLanguage: 'fr',
+  publisher: { '@id': `${accueil}#entreprise` },
+};
 ---
 
-<Base titre={site.nom}>
+<Base titre={site.nom} titreRecherche={titreRecherche} description={descriptionRecherche} image={fond} donnees={[entreprise, siteWeb]}>
   <section class="accueil sombre">
     {fond && <img class="accueil__fond" src={fond.src} alt="" loading="eager" decoding="async" />}
     <div class="conteneur accueil__corps">

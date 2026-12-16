@@ -4,16 +4,36 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import EnTete from '../components/EnTete.astro';
 import PiedDePage from '../components/PiedDePage.astro';
-import { getSite } from '../data';
+import { getSite, type Photo } from '../data';
 
 interface Props {
   titre: string;
   description?: string;
+  /** Titre complet pour Google, à la place de « titre | BLOOM BTP » (page d'accueil). */
+  titreRecherche?: string;
+  /** Photo de la page, pour l'aperçu des liens partagés. Par défaut : l'image de la marque. */
+  image?: Photo;
+  /** « article » pour une actualité. */
+  type?: 'website' | 'article';
+  /** Données structurées schema.org (JSON-LD) propres à la page. */
+  donnees?: Record<string, unknown>[];
+  /** Faux pour une page à tenir hors de Google (page d'erreur). */
+  indexable?: boolean;
 }
 
 const site = await getSite();
-const { titre, description = site.description } = Astro.props;
-const titreComplet = titre === site.nom ? site.nom : `${titre} | ${site.nom}`;
+const { titre, description = site.description, titreRecherche, image, type = 'website', donnees = [], indexable = true } = Astro.props;
+const titreComplet = titreRecherche ?? (titre === site.nom ? site.nom : `${titre} | ${site.nom}`);
+
+// Adresse canonique : une seule adresse par page pour Google (avec « / » final, comme le plan du site).
+const chemin = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const canonique = new URL(chemin, Astro.site).href;
+const imagePartage = image
+  ? { src: new URL(image.src, Astro.site).href, alt: image.alt }
+  : { src: new URL('/marque/partage.jpg', Astro.site).href, alt: `${site.nom} : ${site.slogan}` };
+// Google Search Console : jeton de la méthode « balise HTML » (facultatif si le domaine est vérifié par DNS).
+const verificationGoogle = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION as string | undefined;
+const json = (d: unknown) => JSON.stringify(d).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -24,15 +44,24 @@ const titreComplet = titre === site.nom ? site.nom : `${titre} | ${site.nom}`;
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>{titreComplet}</title>
     <meta name="description" content={description} />
-    {site.contenuExemple && <meta name="robots" content="noindex" />}
+    {(site.contenuExemple || !indexable) && <meta name="robots" content="noindex" />}
+    {indexable && <link rel="canonical" href={canonique} />}
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#161b31" />
+    {verificationGoogle && <meta name="google-site-verification" content={verificationGoogle} />}
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={site.nom} />
+    <meta property="og:locale" content="fr_CI" />
+    <meta property="og:title" content={titreComplet} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonique} />
+    <meta property="og:image" content={imagePartage.src} />
+    <meta property="og:image:alt" content={imagePartage.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {donnees.map((d) => <script type="application/ld+json" set:html={json(d)} />)}
   </head>
   <body>
     <a class="evitement" href="#contenu">Aller au contenu</a>
-    {
-      site.contenuExemple && (
-        <p class="maquette t-sm">Maquette : textes, chiffres et projets d’exemple, photographies à fournir.</p>
-      )
-    }
     <EnTete />
     <main id="contenu" tabindex="-1">
       <slot />
@@ -45,13 +74,6 @@ const titreComplet = titre === site.nom ? site.nom : `${titre} | ${site.nom}`;
 </html>
 
 <style>
-  .maquette {
-    margin: 0;
-    padding: var(--space-2) var(--space-4);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    text-align: center;
-  }
   main:focus {
     outline: none;
   }

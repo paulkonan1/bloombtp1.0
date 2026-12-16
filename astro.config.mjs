@@ -1,10 +1,22 @@
+import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import { defineConfig } from 'astro/config';
 
-// Toutes les pages sont générées à la construction. Seule /api/contact s'exécute côté serveur.
+// Adresse définitive du site : sert aux liens canoniques, au plan du site (sitemap) et aux aperçus de partage.
+const SITE = 'https://bloombtp.com';
+
+// Jamais dans le plan du site : le système interne, sa connexion, les API et la page d'erreur.
+const PRIVE = /^\/(admin|api|espace-interne|404)(\/|$)/;
+
+// Le site public est généré à la construction. Le système interne (/admin) et les API s'exécutent côté serveur.
 export default defineConfig({
-  site: 'https://example.com',
+  site: SITE,
   output: 'static',
   adapter: vercel(),
   trailingSlash: 'ignore',
+  integrations: [
+    sitemap({
+      filter: (page) => !PRIVE.test(new URL(page).pathname),
+    }),
+  ],
 });

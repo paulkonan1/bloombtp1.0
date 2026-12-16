@@ -19,7 +19,7 @@ const activite = await getActivite(p.activite);
 const realisations = await getRealisations({ produit: p.slug });
 ---
 
-<Base titre={p.nom} description={p.resume}>
+<Base titre={p.nom} description={p.resume} image={p.photo}>
   <Bandeau titre={p.nom} surtitre={activite?.nom} photo={p.photo}>
     <nav class="fil t-sm" aria-label="Fil d’Ariane">
       <a href={cheminActivite(p.activite)}>← {activite?.nom}</a>

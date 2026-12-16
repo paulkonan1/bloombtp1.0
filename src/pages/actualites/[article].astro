@@ -21,9 +21,22 @@ const faits = [
   { libelle: 'Par', valeur: a.auteur },
   { libelle: 'Catégorie', valeur: a.categorie === 'communique' ? 'Communiqué' : 'Actualité' },
 ];
+
+// Fiche « article » pour Google (schema.org).
+const article = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: a.titre,
+  description: a.chapo,
+  datePublished: a.date,
+  image: [new URL(a.photo?.src ?? '/marque/partage.jpg', Astro.site).href],
+  inLanguage: 'fr',
+  mainEntityOfPage: new URL(`/actualites/${a.slug}/`, Astro.site).href,
+  publisher: { '@type': 'Organization', name: 'BLOOM BTP', logo: { '@type': 'ImageObject', url: new URL('/marque/logo-480.png', Astro.site).href } },
+};
 ---
 
-<Base titre={a.titre} description={a.chapo}>
+<Base titre={a.titre} description={a.chapo} image={a.photo} type="article" donnees={[article]}>
   <Bandeau titre={a.titre} surtitre={a.categorie === 'communique' ? 'Communiqué' : 'Actualité'} photo={a.photo}>
     <nav class="fil t-sm" aria-label="Fil d’Ariane">
       <a href="/actualites">← Toutes les actualités</a>

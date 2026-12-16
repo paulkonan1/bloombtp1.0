@@ -105,7 +105,7 @@ export interface Zone {
 export interface Site {
   nom: string;
   slogan: string;
-  /** Vrai tant que les textes, chiffres et projets sont des exemples à remplacer. */
+  /** Vrai tant que les textes, chiffres et projets sont des exemples à remplacer : le site reste alors hors de Google (noindex). */
   contenuExemple: boolean;
   promesse: string[];
   description: string;

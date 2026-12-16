@@ -20,7 +20,7 @@ const produits = await getProduits({ activite: a.slug });
 const realisations = (await getRealisations({ activite: a.slug })).slice(0, 4);
 ---
 
-<Base titre={a.nom} description={a.resume}>
+<Base titre={a.nom} description={a.resume} image={a.photo}>
   <Bandeau titre={a.nom} surtitre="Activité" photo={a.photo} />
 
   <section class="section">
