@@ -1,5 +1,5 @@
 import sitemap from '@astrojs/sitemap';
-import vercel from '@astrojs/vercel';
+import netlify from '@astrojs/netlify';
 import { defineConfig } from 'astro/config';
 
 // Adresse définitive du site : sert aux liens canoniques, au plan du site (sitemap) et aux aperçus de partage.
@@ -12,7 +12,8 @@ const PRIVE = /^\/(admin|api|espace-interne|404)(\/|$)/;
 export default defineConfig({
   site: SITE,
   output: 'static',
-  adapter: vercel(),
+  // Hébergement Netlify : pages publiques statiques, système interne et API en fonctions Netlify.
+  adapter: netlify(),
   trailingSlash: 'ignore',
   integrations: [
     sitemap({

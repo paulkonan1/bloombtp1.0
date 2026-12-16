@@ -169,7 +169,7 @@ export const pages: PageEditoriale[] = [
     resume: 'Éditeur, hébergeur et propriété du site.',
     blocs: [
       { type: 'texte', titre: 'Éditeur du site', texte: ['Raison sociale, forme juridique, capital, adresse du siège, numéro d’immatriculation et nom du directeur de la publication : à compléter.'] },
-      { type: 'texte', titre: 'Hébergement', texte: ['Nom, adresse et téléphone de l’hébergeur : à compléter.'] },
+      { type: 'texte', titre: 'Hébergement', texte: ['Netlify, Inc., San Francisco, Californie, États-Unis. Site : www.netlify.com.'] },
       { type: 'texte', titre: 'Propriété', texte: ['Les textes et les photographies de ce site appartiennent à BLOOM BTP ou sont utilisés avec l’accord de leurs auteurs.'] },
     ],
   },
@@ -181,7 +181,7 @@ export const pages: PageEditoriale[] = [
     blocs: [
       { type: 'texte', titre: 'Données collectées', texte: ['Le formulaire de contact recueille votre identité, vos coordonnées et votre message, uniquement pour vous répondre.'] },
       { type: 'texte', titre: 'Limite d’envoi', texte: ['Pour bloquer les envois automatiques, nous gardons une empreinte chiffrée de votre adresse IP, jamais l’adresse elle-même.'] },
-      { type: 'texte', titre: 'Sous-traitants', texte: ['Vos messages sont enregistrés chez Supabase (base de données), transmis par Resend (emails) et le site est hébergé par Vercel. Aucun outil de mesure d’audience ni cookie publicitaire n’est utilisé.'] },
+      { type: 'texte', titre: 'Sous-traitants', texte: ['Vos messages sont enregistrés chez Supabase (base de données), transmis par Resend (emails) et le site est hébergé par Netlify. Aucun outil de mesure d’audience ni cookie publicitaire n’est utilisé.'] },
       { type: 'texte', titre: 'Conservation', texte: ['Durée de conservation proposée : trois ans après le dernier échange. À confirmer par l’entreprise.'] },
       { type: 'texte', titre: 'Vos droits', texte: ['Vous pouvez demander l’accès, la correction ou la suppression de vos données en nous écrivant à l’adresse indiquée en pied de page.'] },
     ],

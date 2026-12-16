@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 
 const BUCKET = 'photos-site';
-// Les fonctions Vercel refusent les envois de plus de 4,5 Mo : le navigateur réduit la photo avant l'envoi.
+// Les fonctions serveur limitent la taille des envois (6 Mo chez Netlify) : le navigateur réduit la photo avant l'envoi.
 export const POIDS_MAX = 4 * 1024 * 1024;
 const COTE_MAX = 2400;
 
@@ -110,10 +110,10 @@ export async function retirer(supabase: SupabaseClient, id: string): Promise<voi
 
 /**
  * Le site public est généré à l'avance : il faut le reconstruire pour qu'une photo y apparaisse.
- * Avec VERCEL_DEPLOY_HOOK_URL (Vercel > Settings > Git > Deploy Hooks), la reconstruction est lancée ici.
+ * Avec DEPLOY_HOOK_URL (Netlify > Site configuration > Build & deploy > Build hooks), la reconstruction est lancée ici.
  */
 export async function republier(): Promise<'lancee' | 'manuelle' | 'echec'> {
-  const crochet = process.env.VERCEL_DEPLOY_HOOK_URL || (import.meta.env.VERCEL_DEPLOY_HOOK_URL as string | undefined);
+  const crochet = process.env.DEPLOY_HOOK_URL || (import.meta.env.DEPLOY_HOOK_URL as string | undefined);
   if (!crochet) return 'manuelle';
   try {
     const r = await fetch(crochet, { method: 'POST', signal: AbortSignal.timeout(8000) });

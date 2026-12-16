@@ -18,7 +18,7 @@ const description = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v
 const SUITE = {
   lancee: 'Le site se met à jour : la modification sera visible en ligne dans 2 à 3 minutes.',
   manuelle: 'La modification sera visible en ligne à la prochaine mise en ligne du site.',
-  echec: 'La mise à jour automatique du site n’a pas démarré : relancez un déploiement sur Vercel.',
+  echec: 'La mise à jour automatique du site n’a pas démarré : relancez un déploiement sur Netlify (Deploys > Trigger deploy).',
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {

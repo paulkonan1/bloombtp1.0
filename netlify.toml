@@ -1,0 +1,23 @@
+# Hébergement Netlify. L'adaptateur Astro (@astrojs/netlify) crée lui-même les fonctions
+# du système interne (/admin, /espace-interne, /api) et les règles d'acheminement.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# En-têtes de sécurité pour tout le site public.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Fichiers compilés : noms uniques, mis en cache un an.
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
