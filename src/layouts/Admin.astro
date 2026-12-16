@@ -35,6 +35,9 @@ const liens = [
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/marque/app-180.png" />
     <meta name="apple-mobile-web-app-title" content={`Gestion ${site.nom}`} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title>{titre} | Gestion {site.nom}</title>
   </head>
   <body data-entreprise={JSON.stringify(entreprise)} data-membre={JSON.stringify(membre)} data-saisir={String(membre.compta_saisir)}>
@@ -54,6 +57,7 @@ const liens = [
             }
           </ul>
         </nav>
+        <button type="button" class="btn btn--accent btn--sm installer" data-installer hidden>Installer l’application</button>
         <form class="compte" method="post" action="/api/interne/deconnexion">
           <a class="t-sm compte__nom" href="/admin/compte/" title="Mon compte et mon mot de passe">{membre.nom} · {membre.role_nom}</a>
           <button type="submit" class="btn btn--clair btn--sm">Se déconnecter</button>
@@ -66,12 +70,58 @@ const liens = [
       <slot />
     </main>
 
+    <dialog class="aide-ios" data-aide-ios aria-labelledby="aide-ios-titre">
+      <h2 class="t-lg" id="aide-ios-titre">Installer sur iPhone ou iPad</h2>
+      <ol>
+        <li>Touchez le bouton <strong>Partager</strong> de Safari (le carré avec une flèche vers le haut).</li>
+        <li>Choisissez <strong>Sur l’écran d’accueil</strong>.</li>
+        <li>Touchez <strong>Ajouter</strong>. L’icône BLOOM BTP apparaît avec vos autres applications.</li>
+      </ol>
+      <p class="aide">Sur iPhone, l’installation se fait depuis Safari uniquement.</p>
+      <form method="dialog"><button class="btn btn--accent btn--sm">J’ai compris</button></form>
+    </dialog>
+
     <p class="hors-ligne" data-hors-ligne hidden role="status">Hors ligne : les données s’afficheront au retour de la connexion.</p>
 
     <script>
-      if ('serviceWorker' in navigator && import.meta.env.PROD) {
+      // Application installable : service worker (nécessaire à l'installation) et bouton « Installer ».
+      if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/admin/sw.js', { scope: '/admin/' }).catch(() => undefined);
       }
+      const installer = document.querySelector<HTMLButtonElement>('[data-installer]')!;
+      const dejaInstallee = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      interface InvitationInstallation extends Event {
+        prompt(): Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+      }
+      let invitation: InvitationInstallation | null = null;
+
+      if (!dejaInstallee) {
+        // Chrome, Edge, Android : le navigateur fournit l'invitation, on l'affiche sur notre bouton.
+        addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          invitation = e as InvitationInstallation;
+          installer.hidden = false;
+        });
+        // iPhone et iPad : pas d'invitation automatique, on montre la marche à suivre.
+        if (appleMobile) installer.hidden = false;
+      }
+      addEventListener('appinstalled', () => {
+        installer.hidden = true;
+        invitation = null;
+      });
+      installer.addEventListener('click', async () => {
+        if (invitation) {
+          await invitation.prompt();
+          const { outcome } = await invitation.userChoice;
+          if (outcome === 'accepted') installer.hidden = true;
+          invitation = null;
+        } else if (appleMobile) {
+          document.querySelector<HTMLDialogElement>('[data-aide-ios]')!.showModal();
+        }
+      });
       const bandeau = document.querySelector<HTMLElement>('[data-hors-ligne]')!;
       const maj = () => (bandeau.hidden = navigator.onLine);
       addEventListener('online', maj);
@@ -112,6 +162,29 @@ const liens = [
     display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+  .installer[hidden] {
+    display: none;
+  }
+  .aide-ios {
+    width: min(26rem, calc(100vw - 2 * var(--space-4)));
+    margin: auto;
+    padding: var(--space-5);
+    border: 0;
+    box-shadow: var(--shadow-pop);
+  }
+  .aide-ios::backdrop {
+    background: rgb(22 27 49 / 0.55);
+  }
+  .aide-ios ol {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-4) 0;
+    padding-left: var(--space-5);
+    list-style: decimal;
+  }
+  .aide-ios .aide {
+    margin-bottom: var(--space-4);
   }
   .compte__nom {
     color: var(--color-on-ink);
