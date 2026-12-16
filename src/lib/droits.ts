@@ -1,7 +1,7 @@
 // Droits d'utilisation du système interne. Mêmes noms que les colonnes des tables « membres » et « roles »
-// (supabase/migrations/0004_droits.sql et 0005_roles.sql). Partagé par le serveur et le navigateur.
+// (supabase/migrations/0004_droits.sql, 0005_roles.sql et 0006_messages.sql). Partagé par le serveur et le navigateur.
 
-export const DROITS = ['compta_voir', 'compta_saisir', 'compta_annuler', 'compta_supprimer', 'photos', 'utilisateurs'] as const;
+export const DROITS = ['compta_voir', 'compta_saisir', 'compta_annuler', 'compta_supprimer', 'photos', 'messages', 'utilisateurs'] as const;
 export type Droit = (typeof DROITS)[number];
 export type Droits = Record<Droit, boolean>;
 
@@ -11,6 +11,7 @@ export const LIBELLE_DROIT: Record<Droit, string> = {
   compta_annuler: 'Annuler des bons',
   compta_supprimer: 'Supprimer définitivement des bons',
   photos: 'Gérer les photos du site',
+  messages: 'Lire les messages des clients',
   utilisateurs: 'Gérer les utilisateurs, les rôles et les droits',
 };
 

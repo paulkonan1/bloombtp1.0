@@ -5,7 +5,21 @@ import Admin from '../../layouts/Admin.astro';
 export const prerender = false;
 
 const membre = Astro.locals.membre!;
+let aTraiter = 0;
+if (membre.messages) {
+  const { count } = await Astro.locals.supabase!.from('contact_requests').select('id', { count: 'exact', head: true }).is('handled_at', null);
+  aTraiter = count ?? 0;
+}
 const rubriques = [
+  ...(membre.messages
+    ? [
+        {
+          href: '/admin/messages/',
+          titre: aTraiter ? `Messages · ${aTraiter} à traiter` : 'Messages',
+          texte: aTraiter ? 'Des clients attendent une réponse.' : 'Aucun message en attente.',
+        },
+      ]
+    : []),
   ...(membre.photos ? [{ href: '/admin/photos/', titre: 'Photos du site', texte: 'Choisir les photos affichées sur le site public.' }] : []),
   ...(membre.utilisateurs ? [{ href: '/admin/utilisateurs/', titre: 'Utilisateurs', texte: 'Créer les comptes du personnel et régler leurs droits.' }] : []),
 ];
@@ -133,17 +147,19 @@ const rubriques = [
     flex-wrap: wrap;
     gap: var(--space-3);
   }
+  /* 2 colonnes sur téléphone, 3 sur grand écran. */
   .rubriques {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
     margin-block: var(--space-5) var(--space-6);
   }
   .rubrique {
     display: grid;
+    align-content: start;
     gap: var(--space-1);
     height: 100%;
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border);
     border-left: 3px solid var(--color-accent);
     color: inherit;
@@ -151,6 +167,31 @@ const rubriques = [
   }
   .rubrique:hover {
     background: var(--color-surface);
+  }
+  .rubrique strong {
+    font-size: var(--text-base);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .rubrique span {
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: 400;
+  }
+  @media (min-width: 900px) {
+    .rubriques {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .rubrique {
+      padding: var(--space-4) var(--space-5);
+    }
+    .rubrique strong {
+      font-size: var(--text-lg);
+    }
+    .rubrique span {
+      font-size: var(--text-sm);
+      line-height: var(--leading-sm);
+    }
   }
   .recents {
     margin-top: var(--space-7);

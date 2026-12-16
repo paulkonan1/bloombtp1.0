@@ -134,8 +134,17 @@ const activites = await getActivites();
     const activite = champ('activite') as HTMLSelectElement | null;
     const voulue = params.get('activite');
     if (activite && voulue && [...activite.options].some((o) => o.value === voulue)) activite.value = voulue;
+    // Page d'où vient le visiteur : celle indiquée dans le lien, sinon la dernière page vue sur le site.
     const origine = champ('origine');
-    if (origine) origine.value = (params.get('origine') ?? '').slice(0, 200);
+    const lu = (cle: string) => {
+      try {
+        return sessionStorage.getItem(cle) ?? '';
+      } catch {
+        return '';
+      }
+    };
+    if (origine) origine.value = (params.get('origine') || lu('page-precedente')).slice(0, 200);
+    const provenance = lu('provenance').slice(0, 120);
 
     const lire = (): DemandeContact => {
       const v = (nom: string) => (champ(nom)?.value ?? '').trim();
@@ -152,6 +161,7 @@ const activites = await getActivites();
         message: v('message'),
         consentement: (champ('consentement') as HTMLInputElement).checked,
         origine: v('origine') || undefined,
+        provenance: provenance || undefined,
         siteWeb: v('siteWeb') || undefined,
         cle,
       };

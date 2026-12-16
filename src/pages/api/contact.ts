@@ -65,6 +65,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     message: texte(recu.message, 6000, true) ?? '',
     consentement: recu.consentement === true,
     origine: texte(recu.origine, 200),
+    provenance: texte(recu.provenance, 120),
     cle: texte(recu.cle, 40) ?? '',
   };
 
@@ -112,7 +113,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const libelle = activites.find((a) => a.slug === demande.activite)?.nom ?? 'à préciser';
   let statut: 'envoye' | 'echec' = 'envoye';
   try {
-    await envoyerEmails(config, demande, site.nom, libelle);
+    await envoyerEmails(config, demande, site, libelle, id);
   } catch (e) {
     statut = 'echec';
     console.error('[contact] Email non envoyé :', e instanceof Error ? e.message : 'erreur inconnue');

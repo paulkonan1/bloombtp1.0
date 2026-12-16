@@ -2,6 +2,41 @@
 
 const bureau = window.matchMedia('(min-width: 1100px)');
 
+// --- Provenance des visiteurs ------------------------------------------
+// Retenue le temps de la visite (onglet), pour l'indiquer dans les demandes de contact.
+// Rien n'est envoyé ailleurs ni gardé après la fermeture de l'onglet.
+function noterProvenance(): void {
+  try {
+    if (!sessionStorage.getItem('provenance')) {
+      const campagne = new URLSearchParams(location.search).get('utm_source');
+      let source = campagne ? `Campagne : ${campagne.slice(0, 60)}` : 'Accès direct ou favori';
+      if (!campagne && document.referrer) {
+        const hote = new URL(document.referrer).hostname.replace(/^www\./, '');
+        if (hote !== location.hostname) {
+          const connus: [RegExp, string][] = [
+            [/(^|\.)google\./, 'Recherche Google'],
+            [/(^|\.)bing\.com$/, 'Recherche Bing'],
+            [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'Facebook'],
+            [/(^|\.)instagram\.com$/, 'Instagram'],
+            [/(^|\.)tiktok\.com$/, 'TikTok'],
+            [/(^|\.)linkedin\.com$|(^|\.)lnkd\.in$/, 'LinkedIn'],
+            [/(^|\.)(whatsapp\.com|wa\.me)$/, 'WhatsApp'],
+            [/(^|\.)(x\.com|twitter\.com|t\.co)$/, 'X (Twitter)'],
+            [/(^|\.)youtube\.com$/, 'YouTube'],
+          ];
+          source = connus.find(([motif]) => motif.test(hote))?.[1] ?? `Site ${hote}`;
+        }
+      }
+      sessionStorage.setItem('provenance', source);
+    }
+    // La dernière page vue avant le formulaire de contact.
+    if (!location.pathname.startsWith('/contact')) sessionStorage.setItem('page-precedente', location.pathname);
+  } catch {
+    // Stockage indisponible (navigation privée stricte) : la provenance restera inconnue.
+  }
+}
+noterProvenance();
+
 // --- Menu -------------------------------------------------------------
 function initMenu(): void {
   const entete = document.querySelector<HTMLElement>('[data-entete]');

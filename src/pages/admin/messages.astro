@@ -1,0 +1,347 @@
+---
+// Messages envoyés par les clients depuis le formulaire de contact. Droit « messages ».
+import Admin from '../../layouts/Admin.astro';
+import { getActivites } from '../../data';
+
+export const prerender = false;
+
+const membre = Astro.locals.membre!;
+if (!membre.messages) {
+  return new Response(await fetch(new URL('/404', Astro.url)).then((r) => r.text()).catch(() => 'Page introuvable'), {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
+interface Message {
+  id: string;
+  kind: 'projet' | 'question';
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  company: string | null;
+  job_title: string | null;
+  activity_slug: string | null;
+  requester_status: string | null;
+  message: string;
+  source_path: string | null;
+  provenance: string | null;
+  email_status: 'en_attente' | 'envoye' | 'echec';
+  handled_at: string | null;
+  created_at: string;
+}
+
+const VUES = { a_traiter: 'À traiter', traites: 'Traités', tous: 'Tous' } as const;
+type Vue = keyof typeof VUES;
+const demandee = Astro.url.searchParams.get('vue');
+const vue: Vue = demandee === 'traites' || demandee === 'tous' ? demandee : 'a_traiter';
+const recherche = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+
+const supabase = Astro.locals.supabase!;
+let requete = supabase.from('contact_requests').select('*').order('created_at', { ascending: false }).limit(200);
+if (vue === 'a_traiter') requete = requete.is('handled_at', null);
+if (vue === 'traites') requete = requete.not('handled_at', 'is', null);
+if (recherche) {
+  // Les caractères qui ont un sens dans un filtre PostgREST sont retirés.
+  const motif = `%${recherche.replace(/[%,()*\\]/g, ' ')}%`;
+  requete = requete.or(`first_name.ilike.${motif},last_name.ilike.${motif},email.ilike.${motif},company.ilike.${motif},message.ilike.${motif},phone.ilike.${motif}`);
+}
+
+let messages: Message[] = [];
+let erreur = '';
+const [{ data, error }, { count: aTraiter }] = await Promise.all([
+  requete,
+  supabase.from('contact_requests').select('id', { count: 'exact', head: true }).is('handled_at', null),
+]);
+if (error) {
+  console.error('[messages]', error);
+  erreur = 'Les messages n’ont pas pu être lus. Vérifiez que les migrations 0001_contact_requests.sql et 0006_messages.sql sont appliquées.';
+} else {
+  messages = data as Message[];
+}
+
+const activites = await getActivites();
+const nomActivite = (slug: string | null) => (slug ? (activites.find((a) => a.slug === slug)?.nom ?? (slug === 'autre' ? 'Autre' : slug)) : 'non précisé');
+const date = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Abidjan' });
+const telephoneNu = (t: string) => t.replace(/[^\d+]/g, '');
+const lien = (v: Vue) => {
+  const p = new URLSearchParams();
+  if (v !== 'a_traiter') p.set('vue', v);
+  if (recherche) p.set('q', recherche);
+  const q = p.toString();
+  return `/admin/messages/${q ? `?${q}` : ''}`;
+};
+---
+
+<Admin titre="Messages" actif="messages">
+  <div class="entete">
+    <div>
+      <h1 class="t-2xl">Messages des clients</h1>
+      <p class="attenue">
+        {aTraiter ? `${aTraiter} message${aTraiter > 1 ? 's' : ''} à traiter.` : 'Aucun message en attente.'}
+        Chaque message arrive aussi par email.
+      </p>
+    </div>
+  </div>
+
+  <div class="barre">
+    <nav class="vues" aria-label="Filtrer les messages">
+      {
+        (Object.keys(VUES) as Vue[]).map((v) => (
+          <a href={lien(v)} aria-current={v === vue ? 'page' : undefined}>
+            {VUES[v]}
+            {v === 'a_traiter' && aTraiter ? <span class="compteur">{aTraiter}</span> : null}
+          </a>
+        ))
+      }
+    </nav>
+    <form class="recherche" method="get" role="search">
+      {vue !== 'a_traiter' && <input type="hidden" name="vue" value={vue} />}
+      <label class="visuellement-cache" for="q">Rechercher un message</label>
+      <input id="q" name="q" type="search" value={recherche} placeholder="Nom, email, téléphone, société, texte…" />
+      <button class="btn btn--contour btn--sm" type="submit">Rechercher</button>
+    </form>
+  </div>
+
+  {erreur && <p class="erreur">{erreur}</p>}
+  {!erreur && messages.length === 0 && <p class="vide attenue">{recherche ? 'Aucun message ne correspond à cette recherche.' : vue === 'a_traiter' ? 'Tout est traité.' : 'Aucun message.'}</p>}
+
+  <ul class="liste">
+    {
+      messages.map((m) => {
+        const projet = m.kind === 'projet';
+        const nom = `${m.first_name} ${m.last_name}`;
+        const reference = m.id.slice(0, 8).toUpperCase();
+        const objet = projet ? nomActivite(m.activity_slug) : (m.requester_status ?? 'question');
+        const sujet = encodeURIComponent(`Votre demande à BLOOM BTP (réf. ${reference})`);
+        return (
+          <li class:list={['message', { traite: m.handled_at }]}>
+            <div class="message__tete">
+              <div>
+                <p class="label-petit">
+                  <span class:list={['pastille', projet ? 'pastille--entree' : 'pastille--sortie']}>{projet ? 'Projet' : 'Question'}</span>
+                  <span>{objet}</span>
+                  <span class="attenue">· Réf. {reference}</span>
+                </p>
+                <h2 class="t-lg">
+                  {nom}
+                  {m.company && <span class="attenue"> · {m.company}</span>}
+                </h2>
+                <p class="t-sm attenue">
+                  {date(m.created_at)}
+                  {m.job_title && ` · ${m.job_title}`}
+                  {m.handled_at && ` · traité le ${date(m.handled_at)}`}
+                </p>
+              </div>
+            </div>
+
+            <p class="message__texte">{m.message}</p>
+
+            <dl class="infos t-sm">
+              <div><dt>Email</dt><dd><a href={`mailto:${m.email}?subject=${sujet}`}>{m.email}</a></dd></div>
+              <div>
+                <dt>Téléphone</dt>
+                <dd>
+                  {m.phone ? (
+                    <>
+                      <a href={`tel:${telephoneNu(m.phone)}`}>{m.phone}</a> · <a href={`https://wa.me/${telephoneNu(m.phone).replace(/^\+/, '')}`} target="_blank" rel="noopener">WhatsApp</a>
+                    </>
+                  ) : (
+                    'non indiqué'
+                  )}
+                </dd>
+              </div>
+              <div><dt>Arrivé par</dt><dd>{m.provenance ?? 'inconnu'}</dd></div>
+              <div>
+                <dt>Page consultée</dt>
+                <dd>{m.source_path ? <a href={m.source_path} target="_blank" rel="noopener">{m.source_path}</a> : 'non connue'}</dd>
+              </div>
+              {m.email_status === 'echec' && (
+                <div class="alerte"><dt>Email</dt><dd>La notification par email a échoué : ce message n’est visible qu’ici.</dd></div>
+              )}
+            </dl>
+
+            <div class="actions">
+              <a class="btn btn--accent btn--sm" href={`mailto:${m.email}?subject=${sujet}`}>Répondre par email</a>
+              <form data-form>
+                <input type="hidden" name="id" value={m.id} />
+                {m.handled_at ? (
+                  <button class="btn btn--contour btn--sm" type="submit" name="action" value="rouvrir">Remettre à traiter</button>
+                ) : (
+                  <button class="btn btn--contour btn--sm" type="submit" name="action" value="traiter">Marquer comme traité</button>
+                )}
+              </form>
+              <form data-form>
+                <input type="hidden" name="id" value={m.id} />
+                <button class="btn btn--contour btn--sm supprimer" type="submit" name="action" value="supprimer" data-confirmer={`Supprimer définitivement le message de ${nom} ?`}>
+                  Supprimer
+                </button>
+              </form>
+            </div>
+          </li>
+        );
+      })
+    }
+  </ul>
+</Admin>
+
+<script>
+  import { annoncer } from '../../lib/finance/garde';
+
+  const memo = sessionStorage.getItem('admin-messages');
+  if (memo) {
+    sessionStorage.removeItem('admin-messages');
+    const { message, y } = JSON.parse(memo) as { message: string; y: number };
+    annoncer(message);
+    window.scrollTo(0, y);
+  }
+
+  document.querySelectorAll<HTMLFormElement>('[data-form]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bouton = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+      if (bouton?.dataset.confirmer && !confirm(bouton.dataset.confirmer)) return;
+      const donnees = new FormData(form);
+      if (bouton?.name) donnees.set(bouton.name, bouton.value);
+      form.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try {
+        const reponse = await fetch('/api/interne/messages', { method: 'POST', body: donnees });
+        if (reponse.status === 404) {
+          location.assign('/espace-interne');
+          return;
+        }
+        const corps = (await reponse.json().catch(() => ({ ok: false }))) as { ok: boolean; message?: string };
+        if (!corps.ok) {
+          annoncer(corps.message ?? 'L’opération a échoué.', true);
+          form.querySelectorAll('button').forEach((b) => (b.disabled = false));
+          return;
+        }
+        sessionStorage.setItem('admin-messages', JSON.stringify({ message: corps.message ?? 'Enregistré.', y: window.scrollY }));
+        location.reload();
+      } catch {
+        annoncer('Pas de connexion internet. Réessayez quand vous serez en ligne.', true);
+        form.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      }
+    });
+  });
+</script>
+
+<style>
+  .entete {
+    margin-bottom: var(--space-5);
+  }
+  .barre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    padding-bottom: var(--space-3);
+    border-bottom: 2px solid var(--color-ink);
+  }
+  .vues {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-weight: 600;
+  }
+  .vues a {
+    color: var(--color-text-muted);
+    text-decoration: none;
+    padding-block: var(--space-1);
+    border-bottom: 2px solid transparent;
+  }
+  .vues a[aria-current='page'] {
+    color: var(--color-text);
+    border-color: var(--color-accent);
+  }
+  .compteur {
+    display: inline-block;
+    min-width: 1.4em;
+    margin-left: var(--space-1);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--color-danger);
+    color: var(--color-on-accent);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+  .recherche {
+    display: flex;
+    gap: var(--space-2);
+    flex: 1 1 18rem;
+    max-width: 28rem;
+  }
+  .recherche input {
+    flex: 1;
+    min-width: 0;
+    min-height: calc(var(--space-6) + var(--space-2));
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--radius-sm);
+    font: inherit;
+  }
+  .erreur,
+  .vide {
+    margin-top: var(--space-5);
+  }
+  .message {
+    padding: var(--space-5) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .message.traite {
+    opacity: 0.75;
+  }
+  .label-petit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .message__texte {
+    max-width: var(--layout-text);
+    margin-block: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border-left: 3px solid var(--color-accent);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .infos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-2) var(--space-5);
+    margin-bottom: var(--space-4);
+  }
+  .infos dt {
+    color: var(--color-text-muted);
+    font-weight: 600;
+  }
+  .infos dd {
+    overflow-wrap: anywhere;
+  }
+  .alerte {
+    grid-column: 1 / -1;
+    color: var(--color-danger);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .supprimer {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+  .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+</style>

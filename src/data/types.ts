@@ -132,6 +132,8 @@ export interface DemandeContact {
   message: string;
   consentement: boolean;
   origine?: string;
+  /** Comment le visiteur est arrivé sur le site : Google, Facebook, accès direct… */
+  provenance?: string;
   /** Champ piège : doit rester vide. */
   siteWeb?: string;
   cle: string;
