@@ -2,7 +2,10 @@
 # du système interne (/admin, /espace-interne, /api) et les règles d'acheminement.
 
 [build]
-  command = "npm run build"
+  # « DEPLOY_ID= » : contourne un bug de @astrojs/netlify 8.2.15 avec Astro 7, qui plante sur Netlify
+  # (« Cannot read properties of undefined (reading 'routePrefix') »). Seule la « skew protection »
+  # est désactivée. À retirer quand l'adaptateur sera corrigé.
+  command = "DEPLOY_ID= npm run build"
   publish = "dist"
 
 [build.environment]
